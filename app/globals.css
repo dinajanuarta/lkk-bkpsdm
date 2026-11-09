@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bkpsdm-blue: #1e3a8a; 
+  --color-bkpsdm-light: #f3f4f6; 
+  --color-bkpsdm-green: #16a34a; 
+}
+
+body {
+  background-color: var(--color-bkpsdm-light);
+  color: #1f2937;
+}
+
+@media print {
+  /* Sembunyikan Sidebar, Header, dan Tombol saat diprint */
+  body * {
+    visibility: hidden;
+  }
+  
+  /* Hanya tampilkan area tabel laporan */
+  #report-preview, #report-preview * {
+    visibility: visible;
+  }
+  
+  /* Posisikan tabel di pojok kiri atas kertas */
+  #report-preview {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    min-width: 100%;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background-color: white !important;
+  }
+
+  /* Atur ukuran kertas jadi Landscape (Mendatar) */
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+}
