@@ -11,9 +11,13 @@ const BULAN_LIST = [
 export default function AdminBidangInput() {
   const router = useRouter();
   
+  // State Navigasi
+  const [activeTab, setActiveTab] = useState("beranda");
+
   // State Data
   const [daftarTarget, setDaftarTarget] = useState<any[]>([]);
   const [riwayat, setRiwayat] = useState<any[]>([]);
+  const [lockedPeriods, setLockedPeriods] = useState<string[]>([]);
   
   // State Form Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -31,7 +35,14 @@ export default function AdminBidangInput() {
     const masterData = localStorage.getItem("master_program");
     if (masterData) {
       const parsedMaster = JSON.parse(masterData);
-      const targetBidang1 = parsedMaster.filter((item: any) => item.bidang_id === "BID001" && item.isLocked === true);
+      
+      // Filter BID001, tipe subkegiatan, dan yang sudah dikunci
+      const targetBidang1 = parsedMaster.filter((item: any) => 
+        item.bidang_id === "BID001" && 
+        item.tipe === "subkegiatan" && 
+        item.isLocked === true
+      );
+      
       setDaftarTarget(targetBidang1);
     }
 
@@ -44,6 +55,9 @@ export default function AdminBidangInput() {
       setPermasalahan(parsedCatatan.permasalahan || "");
       setUpaya(parsedCatatan.upaya || "");
     }
+
+    const savedLocked = localStorage.getItem("locked_periods");
+    if (savedLocked) setLockedPeriods(JSON.parse(savedLocked));
   }, []);
 
   // Simpan Catatan Permasalahan & Upaya
@@ -52,31 +66,37 @@ export default function AdminBidangInput() {
     alert("Catatan berhasil disimpan!");
   };
 
-  // Cek apakah bulan sudah lewat
-  const cekBulanTerlewat = (namaBulan: string) => {
+  // Cek apakah bulan terlewat atau dikunci
+  const cekBulanTerkunci = (namaBulan: string) => {
     const now = new Date();
-    const currentMonthIndex = now.getMonth(); 
+    const currentMonthIndex = now.getMonth();
     const selectedMonthIndex = BULAN_LIST.indexOf(namaBulan);
-    return selectedMonthIndex < currentMonthIndex;
+    
+    const isPast = selectedMonthIndex < currentMonthIndex;
+    const monthIndexStr = (selectedMonthIndex + 1).toString().padStart(2, '0');
+    const periodKey = `2026-${monthIndexStr}`;
+    const isManuallyLocked = lockedPeriods.includes(periodKey);
+
+    return isPast || isManuallyLocked;
   };
 
-  // Buka modal input
+  // Buka modal untuk edit/tambah realisasi
   const handleBukaModal = (target: any, bulan: string) => {
-    if (cekBulanTerlewat(bulan)) {
-      alert("Bulan ini sudah lewat dan terkunci.");
+    if (cekBulanTerkunci(bulan)) {
+      alert("Periode bulan ini sudah dikunci (Otomatis/Manual) dan tidak dapat diubah.");
       return;
     }
+
     setSelectedTarget(target);
     setBulanAktif(bulan);
-    
-    // Cari data yang sudah ada (jika mau diedit)
+
     const existingData = riwayat.find(r => r.target_id === target.id && r.bulan === bulan);
     setVolume(existingData ? existingData.volume : "");
     setPenjelasanFisik(existingData ? existingData.penjelasanFisik : "");
     setIsModalOpen(true);
   };
 
-  // Simpan Realisasi Bulanan
+  // Simpan Realisasi
   const handleSimpan = (e: React.FormEvent) => {
     e.preventDefault();
     if (!volume) return alert("Volume wajib diisi!");
@@ -85,7 +105,6 @@ export default function AdminBidangInput() {
     let updatedRiwayat = [...riwayat];
 
     if (existingIndex !== -1) {
-      // Update
       updatedRiwayat[existingIndex] = { 
         ...updatedRiwayat[existingIndex], 
         volume: volume, 
@@ -93,7 +112,6 @@ export default function AdminBidangInput() {
         timestamp: new Date().toLocaleString('id-ID') 
       };
     } else {
-      // Tambah Baru
       updatedRiwayat.push({
         id: Date.now().toString(),
         target_id: selectedTarget.id,
@@ -120,6 +138,7 @@ export default function AdminBidangInput() {
     localStorage.setItem("log_aktivitas", JSON.stringify([logBaru, ...existingLogs]));
 
     setIsModalOpen(false);
+    alert("Realisasi berhasil disimpan!");
   };
 
   // Hitung Total Keseluruhan Bidang
@@ -136,6 +155,9 @@ export default function AdminBidangInput() {
 
   const persenTotalBidang = totalTargetKeseluruhan > 0 ? ((totalRealisasiKeseluruhan / totalTargetKeseluruhan) * 100).toFixed(2) : "0.00";
 
+  // Cek apakah tombol simpan catatan harus disabled
+  const isCatatanFormValid = permasalahan.trim() !== "" && upaya.trim() !== "";
+
   return (
     <div className="min-h-screen bg-white font-sans pb-10">
       <header className="bg-[#1e3a8a] text-white py-3 px-6 flex justify-between items-center shadow-md print:hidden">
@@ -151,127 +173,212 @@ export default function AdminBidangInput() {
         </div>
       </header>
 
+      {/* NAVIGASI TAB */}
+      <div className="bg-gray-100 border-b border-gray-300 px-6 print:hidden">
+        <div className="flex gap-4 max-w-[1400px] mx-auto">
+          <button onClick={() => setActiveTab("beranda")} className={`py-3 px-4 font-semibold border-b-4 transition ${activeTab === "beranda" ? "border-[#1e3a8a] text-[#1e3a8a]" : "border-transparent text-gray-500 hover:text-gray-700"}`}>🏠 Beranda</button>
+          <button onClick={() => setActiveTab("input")} className={`py-3 px-4 font-semibold border-b-4 transition ${activeTab === "input" ? "border-[#1e3a8a] text-[#1e3a8a]" : "border-transparent text-gray-500 hover:text-gray-700"}`}>📝 Input Realisasi</button>
+        </div>
+      </div>
+
       <main className="max-w-[1400px] mx-auto p-6 mt-4">
         
-        {/* HEADER JUDUL TABEL */}
-        <div className="mb-4">
-          <h2 className="text-lg font-bold text-blue-800 uppercase"> BIDANG PENGEMBANGAN KOMPETENSI APARATUR</h2>
-        </div>
+        {/* --- KONTEN: BERANDA ADMIN --- */}
+        {activeTab === "beranda" && (
+          <div className="space-y-6">
+            <h2 className="text-2xl font-bold text-[#1e3a8a]">Dashboard Admin Bidang</h2>
+            
+            {/* KARTU STATISTIK */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="bg-blue-50 border border-blue-200 p-6 rounded-xl shadow-sm">
+                <h3 className="text-blue-800 text-sm font-semibold">Total Target Volume</h3>
+                <p className="text-3xl font-bold text-blue-900 mt-2">{totalTargetKeseluruhan}</p>
+              </div>
+              <div className="bg-green-50 border border-green-200 p-6 rounded-xl shadow-sm">
+                <h3 className="text-green-800 text-sm font-semibold">Total Realisasi Volume</h3>
+                <p className="text-3xl font-bold text-green-900 mt-2">{totalRealisasiKeseluruhan}</p>
+              </div>
+              <div className="bg-yellow-50 border border-yellow-200 p-6 rounded-xl shadow-sm">
+                <h3 className="text-yellow-800 text-sm font-semibold">Persentase Capaian</h3>
+                <p className="text-3xl font-bold text-yellow-900 mt-2">{persenTotalBidang}%</p>
+              </div>
+            </div>
 
-        {/* TABEL MATRIKS SEPERTI EXCEL */}
-        <div className="overflow-x-auto border border-black">
-          <table className="w-full text-xs text-left border-collapse">
-            <thead className="bg-[#fcd5b4] text-black">
-              <tr>
-                <th rowSpan={2} className="border border-black p-2 text-center w-8">No</th>
-                <th rowSpan={2} className="border border-black p-2 w-32">Kode Rekening</th>
-                <th rowSpan={2} className="border border-black p-2 w-48">Sub Kegiatan</th>
-                <th rowSpan={2} className="border border-black p-2 min-w-[200px]">Indikator/Tolok Ukur Kinerja</th>
-                <th rowSpan={2} className="border border-black p-2 text-center w-16">Target</th>
-                <th rowSpan={2} className="border border-black p-2 text-center w-16">Satuan</th>
-                <th colSpan={12} className="border border-black p-2 text-center">Realisasi Target Bulan -</th>
-                <th rowSpan={2} className="border border-black p-2 text-center w-16">Total</th>
-                <th rowSpan={2} className="border border-black p-2 text-center w-16">% Pull</th>
-              </tr>
-              <tr>
-                {BULAN_LIST.map(b => (
-                  <th key={b} className="border border-black p-1 text-center w-10 text-[10px]">{b.substring(0,3)}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {daftarTarget.length === 0 ? (
-                <tr>
-                  <td colSpan={20} className="border border-black p-6 text-center text-gray-500">
-                    Belum ada target yang tersedia. Pastikan Super Admin sudah menginput dan mengunci target.
-                  </td>
-                </tr>
-              ) : (
-                daftarTarget.map((target, index) => {
-                  let totalRealisasiBaris = 0;
+            {/* TABEL RINGKASAN REALISASI */}
+            <div className="bg-white border rounded-xl shadow-sm overflow-hidden mt-8">
+              <div className="p-4 border-b bg-gray-50">
+                <h3 className="font-bold text-gray-800">Ringkasan Realisasi Tersimpan</h3>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left border-collapse">
+                  <thead className="bg-gray-100 text-gray-700">
+                    <tr>
+                      <th className="border p-3">Indikator</th>
+                      <th className="border p-3">Bulan</th>
+                      <th className="border p-3 text-center">Volume</th>
+                      <th className="border p-3">Penjelasan Fisik</th>
+                      <th className="border p-3">Waktu Input</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {riwayat.length === 0 ? (
+                      <tr><td colSpan={5} className="border p-6 text-center text-gray-500">Belum ada realisasi yang diinput.</td></tr>
+                    ) : (
+                      riwayat.map((r) => (
+                        <tr key={r.id} className="hover:bg-gray-50">
+                          <td className="border p-3 font-medium">{r.nama_indikator}</td>
+                          <td className="border p-3">{r.bulan}</td>
+                          <td className="border p-3 text-center font-bold">{r.volume}</td>
+                          <td className="border p-3">{r.penjelasanFisik || "-"}</td>
+                          <td className="border p-3 text-xs text-gray-500">{r.timestamp}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
 
-                  return (
-                    <tr key={target.id} className="hover:bg-gray-50 bg-white">
-                      <td className="border border-black p-2 text-center">{index + 1}</td>
-                      <td className="border border-black p-2 text-center">-</td> 
-                      <td className="border border-black p-2 text-[10px]">{target.nama_subkegiatan || target.nama_program}</td>
-                      <td className="border border-black p-2">{target.indikator}</td>
-                      <td className="border border-black p-2 text-center font-bold">{target.targetVolume}</td>
-                      <td className="border border-black p-2 text-center">{target.satuan}</td>
-                      
-                      {/* LOOPING BULAN */}
-                      {BULAN_LIST.map(bulan => {
-                        const isPast = cekBulanTerlewat(bulan);
-                        const realisasi = riwayat.find(r => r.target_id === target.id && r.bulan === bulan);
-                        if (realisasi) totalRealisasiBaris += Number(realisasi.volume);
+        {/* --- KONTEN: INPUT REALISASI --- */}
+        {activeTab === "input" && (
+          <div className="space-y-6">
+            
+            {/* HEADER JUDUL TABEL */}
+            <div className="mb-4">
+              <h2 className="text-lg font-bold text-blue-800 uppercase">4. BIDANG PENGEMBANGAN KOMPETENSI APARATUR</h2>
+            </div>
 
-                        return (
-                          <td 
-                            key={bulan} 
-                            onClick={() => handleBukaModal(target, bulan)}
-                            className={`border border-black p-1 text-center cursor-pointer transition
-                              ${isPast ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'hover:bg-yellow-200'}
-                              ${realisasi ? 'font-bold text-black' : ''}
-                            `}
-                          >
-                            {realisasi ? realisasi.volume : "-"}
-                          </td>
-                        );
-                      })}
-                      
-                      {/* TOTAL & PERSEN BARIS (Read-Only) */}
-                      <td className="border border-black p-2 text-center font-bold bg-gray-100">{totalRealisasiBaris}</td>
-                      <td className="border border-black p-2 text-center font-bold bg-gray-100">
-                        {target.targetVolume > 0 ? ((totalRealisasiBaris / Number(target.targetVolume)) * 100).toFixed(2) : "0.00"}
+            {/* TABEL MATRIKS SEPERTI EXCEL */}
+            <div className="overflow-x-auto border border-black">
+              <table className="w-full text-xs text-left border-collapse">
+                <thead className="bg-[#fcd5b4] text-black">
+                  <tr>
+                    <th rowSpan={2} className="border border-black p-2 text-center w-8">No</th>
+                    <th rowSpan={2} className="border border-black p-2 w-32">Kode Rekening</th>
+                    <th rowSpan={2} className="border border-black p-2 w-48">Sub Kegiatan</th>
+                    <th rowSpan={2} className="border border-black p-2 min-w-[200px]">Indikator/Tolok Ukur Kinerja</th>
+                    <th rowSpan={2} className="border border-black p-2 text-center w-16">Target</th>
+                    <th rowSpan={2} className="border border-black p-2 text-center w-16">Satuan</th>
+                    <th colSpan={12} className="border border-black p-2 text-center">Realisasi Target Bulan -</th>
+                    <th rowSpan={2} className="border border-black p-2 text-center w-16">Total</th>
+                    <th rowSpan={2} className="border border-black p-2 text-center w-16">% Pull</th>
+                  </tr>
+                  <tr>
+                    {BULAN_LIST.map(b => (
+                      <th key={b} className="border border-black p-1 text-center w-10 text-[10px]">{b.substring(0,3)}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {daftarTarget.length === 0 ? (
+                    <tr>
+                      <td colSpan={20} className="border border-black p-6 text-center text-gray-500">
+                        Belum ada target yang tersedia. Pastikan Super Admin sudah menginput dan mengunci target.
                       </td>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-            {/* BARIS TOTAL BIDANG */}
-            {daftarTarget.length > 0 && (
-              <tfoot>
-                <tr className="bg-gray-300 font-bold">
-                  <td colSpan={6} className="border border-black p-2 text-center text-sm">JUMLAH TOTAL BIDANG</td>
-                  <td colSpan={12} className="border border-black p-2"></td>
-                  <td className="border border-black p-2 text-center text-sm">{totalRealisasiKeseluruhan}</td>
-                  <td className="border border-black p-2 text-center text-sm">{persenTotalBidang}</td>
-                </tr>
-              </tfoot>
-            )}
-          </table>
-        </div>
+                  ) : (
+                    daftarTarget.map((target, index) => {
+                      let totalRealisasiBaris = 0;
 
-        {/* BAGIAN CATATAN PERMASALAHAN & UPAYA */}
-        <div className="mt-6 space-y-4">
-          <div>
-            <label className="block font-bold text-sm text-black mb-1">PERMASALAHAN ATAU FAKTOR PENGHAMBAT KEBERHASILAN PENCAPAIAN KINERJA :</label>
-            <textarea 
-              rows={3} 
-              value={permasalahan} 
-              onChange={(e) => setPermasalahan(e.target.value)} 
-              placeholder="1. ..."
-              className="w-full border border-black rounded p-2 text-sm outline-none focus:bg-yellow-50"
-            ></textarea>
+                      return (
+                        <tr key={target.id} className="hover:bg-gray-50 bg-white">
+                          <td className="border border-black p-2 text-center">{index + 1}</td>
+                          <td className="border border-black p-2 text-center">{target.kode_rekening || "-"}</td> 
+                          <td className="border border-black p-2 text-[10px]">{target.nama_subkegiatan || target.nama_program}</td>
+                          <td className="border border-black p-2">{target.indikator}</td>
+                          <td className="border border-black p-2 text-center font-bold">{target.targetVolume}</td>
+                          <td className="border border-black p-2 text-center">{target.satuan}</td>
+                          
+                          {/* LOOPING BULAN */}
+                          {BULAN_LIST.map(bulan => {
+                            const isLocked = cekBulanTerkunci(bulan);
+                            const realisasi = riwayat.find(r => r.target_id === target.id && r.bulan === bulan);
+                            if (realisasi) totalRealisasiBaris += Number(realisasi.volume);
+
+                            return (
+                              <td 
+                                key={bulan} 
+                                onClick={() => handleBukaModal(target, bulan)}
+                                className={`border border-black p-1 text-center transition
+                                  ${isLocked ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'cursor-pointer hover:bg-yellow-200'}
+                                  ${realisasi && !isLocked ? 'font-bold text-black' : ''}
+                                `}
+                                title={isLocked ? "Periode terkunci" : "Klik untuk input realisasi"}
+                              >
+                                {realisasi ? realisasi.volume : "-"}
+                              </td>
+                            );
+                          })}
+                          
+                          {/* TOTAL & PERSEN BARIS */}
+                          <td className="border border-black p-2 text-center font-bold bg-gray-100">{totalRealisasiBaris}</td>
+                          <td className="border border-black p-2 text-center font-bold bg-gray-100">
+                            {Number(target.targetVolume) > 0 ? ((totalRealisasiBaris / Number(target.targetVolume)) * 100).toFixed(2) : "0.00"}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+                {/* BARIS TOTAL BIDANG */}
+                {daftarTarget.length > 0 && (
+                  <tfoot>
+                    <tr className="bg-gray-300 font-bold">
+                      <td colSpan={6} className="border border-black p-2 text-center text-sm">JUMLAH TOTAL BIDANG</td>
+                      <td colSpan={12} className="border border-black p-2"></td>
+                      <td className="border border-black p-2 text-center text-sm">{totalRealisasiKeseluruhan}</td>
+                      <td className="border border-black p-2 text-center text-sm">{persenTotalBidang}</td>
+                    </tr>
+                  </tfoot>
+                )}
+              </table>
+            </div>
+
+            {/* BAGIAN CATATAN PERMASALAHAN & UPAYA */}
+            <div className="mt-6 space-y-4 bg-gray-50 p-6 rounded-lg border border-gray-200">
+              <div className="mb-2">
+                <h3 className="font-bold text-lg text-[#1e3a8a]">Catatan Evaluasi Kinerja</h3>
+              </div>
+
+              <div>
+                <label className="block font-bold text-sm text-black mb-1">PERMASALAHAN ATAU FAKTOR PENGHAMBAT KEBERHASILAN PENCAPAIAN KINERJA :</label>
+                <textarea 
+                  rows={3} 
+                  value={permasalahan} 
+                  onChange={(e) => setPermasalahan(e.target.value)} 
+                  placeholder="1. ..."
+                  className="w-full border border-black rounded p-2 text-sm outline-none focus:bg-white"
+                ></textarea>
+              </div>
+              <div>
+                <label className="block font-bold text-sm text-black mb-1">UPAYA TINDAK LANJUT YANG TELAH DILAKUKAN :</label>
+                <textarea 
+                  rows={3} 
+                  value={upaya} 
+                  onChange={(e) => setUpaya(e.target.value)} 
+                  placeholder="1. ..."
+                  className="w-full border border-black rounded p-2 text-sm outline-none focus:bg-white"
+                ></textarea>
+              </div>
+              
+              <button 
+                onClick={handleSimpanCatatan}
+                disabled={!isCatatanFormValid}
+                className={`px-6 py-2 rounded shadow transition font-medium text-sm text-white ${
+                  isCatatanFormValid 
+                    ? "bg-[#1e3a8a] hover:bg-blue-900 cursor-pointer" 
+                    : "bg-gray-400 cursor-not-allowed"
+                }`}
+                title={!isCatatanFormValid ? "Isi kedua kolom terlebih dahulu" : "Simpan Catatan"}
+              >
+                Simpan Catatan
+              </button>
+            </div>
+
           </div>
-          <div>
-            <label className="block font-bold text-sm text-black mb-1">UPAYA TINDAK LANJUT YANG TELAH DILAKUKAN :</label>
-            <textarea 
-              rows={3} 
-              value={upaya} 
-              onChange={(e) => setUpaya(e.target.value)} 
-              placeholder="1. ..."
-              className="w-full border border-black rounded p-2 text-sm outline-none focus:bg-yellow-50"
-            ></textarea>
-          </div>
-          <button 
-            onClick={handleSimpanCatatan}
-            className="bg-[#1e3a8a] text-white px-6 py-2 rounded shadow hover:bg-blue-900 transition font-medium text-sm"
-          >
-            Simpan Catatan
-          </button>
-        </div>
+        )}
 
       </main>
 
@@ -303,7 +410,7 @@ export default function AdminBidangInput() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Penjelasan Fisik / Kendala Bulan Ini</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Penjelasan Fisik / Kendala</label>
                 <textarea 
                   rows={2}
                   value={penjelasanFisik} 
