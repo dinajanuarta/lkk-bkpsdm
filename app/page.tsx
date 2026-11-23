@@ -39,7 +39,7 @@ export default function LoginPage() {
       } else {
         setError(result.message || "Login gagal");
       }
-    } catch (err) {
+    } catch {
       setError("Tidak dapat terhubung ke server. Pastikan backend berjalan.");
     } finally {
       setIsLoading(false);

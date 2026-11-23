@@ -1,9 +1,11 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bkpsdm-blue: #1e3a8a; 
-  --color-bkpsdm-light: #f3f4f6; 
-  --color-bkpsdm-green: #16a34a; 
+  /* Warna Baru Mengikuti Referensi */
+  --color-bkpsdm-blue: #3B82F6; /* Biru Cerah */
+  --color-bkpsdm-dark: #2563EB; /* Biru Hover */
+  --color-bkpsdm-light: #f8fafc; 
+  --color-bkpsdm-green: #10b981; 
 }
 
 body {
@@ -11,8 +13,12 @@ body {
   color: #1f2937;
 }
 
+/* ... (kode @media print biarkan saja sama seperti sebelumnya) ... */
+/* =========================================
+   CSS UNTUK FITUR PRINT / CETAK PDF
+   ========================================= */
 @media print {
-  /* Sembunyikan Sidebar, Header, dan Tombol saat diprint */
+  /* Sembunyikan Sidebar, Header, Tombol, dan elemen UI lainnya */
   body * {
     visibility: hidden;
   }

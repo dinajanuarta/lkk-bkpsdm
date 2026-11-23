@@ -26,7 +26,7 @@ export async function POST(request: Request) {
       { status: 401 }
     );
 
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       { status: "error", message: "Terjadi kesalahan server" },
       { status: 500 }
