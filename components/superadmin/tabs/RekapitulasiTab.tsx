@@ -28,16 +28,18 @@ export default function RekapitulasiTab({
 
   return (
     <div className="space-y-6 max-w-[1400px] mx-auto pb-20">
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex justify-between items-center">
+      
+      {/* HEADER FILTER */}
+      <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h3 className="text-2xl font-bold text-[#1e3a8a]">Rekapitulasi Realisasi LKK</h3>
-          <p className="text-sm text-gray-500">Gabungan data Target dan Realisasi berdasarkan Triwulan.</p>
+          <h3 className="text-2xl font-bold text-[#1D4ED8]">Rekapitulasi Realisasi LKK</h3>
+          <p className="text-sm text-gray-500 mt-1">Gabungan data Target dan Realisasi berdasarkan Triwulan.</p>
         </div>
         <div className="flex gap-2">
           <select 
             value={filterTriwulan} 
             onChange={(e) => setFilterTriwulan(e.target.value)}
-            className="border border-gray-300 rounded p-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+            className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] bg-gray-50"
           >
             <option value="Semua">Semua Triwulan</option>
             <option value="TW1">Triwulan 1 (Jan-Mar)</option>
@@ -48,7 +50,7 @@ export default function RekapitulasiTab({
           <select 
             value={filterBidang} 
             onChange={(e) => setFilterBidang(e.target.value)}
-            className="border border-gray-300 rounded p-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+            className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] bg-gray-50"
           >
             <option value="">Semua Bidang</option>
             {DAFTAR_BIDANG.map(b => (
@@ -58,6 +60,7 @@ export default function RekapitulasiTab({
         </div>
       </div>
 
+      {/* DATA TABEL PER PROGRAM */}
       {filteredPrograms.length === 0 ? (
         <div className="text-center p-10 bg-white rounded-xl border border-dashed text-gray-500">
           Belum ada data Master Program. Silakan input di menu Master Data.
@@ -66,44 +69,47 @@ export default function RekapitulasiTab({
         filteredPrograms.map((program) => (
           <div key={program.id} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
             
-            {/* BARIS PROGRAM */}
-            <div className="bg-[#fcd5b4] p-3 border-b border-gray-300 font-bold text-sm flex justify-between">
-              <span>{program.kode} - {program.nama}</span>
-              <span>Indikator: {program.indikator}</span>
+            {/* BARIS JUDUL PROGRAM (Pink Lembut) */}
+            <div className="bg-[#FBCFE8] p-4 border-b border-pink-200 flex justify-between items-center">
+              <span className="font-bold text-gray-800 text-sm">
+                {program.kode} - {program.nama}
+              </span>
+              <span className="text-xs font-semibold text-pink-700 bg-white/50 px-2 py-1 rounded">
+                Indikator: {program.indikator}
+              </span>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left border-collapse">
-                <thead className="bg-[#e0e7ff] text-gray-800">
+                <thead className="bg-[#1D4ED8] text-white">
                   <tr>
-                    <th className="border p-2 w-12 text-center">No</th>
-                    <th className="border p-2">Kode & Nama</th>
-                    <th className="border p-2">Indikator</th>
-                    <th className="border p-2 text-right">Target Anggaran (Rp)</th>
-                    <th className="border p-2 text-center">Target Vol</th>
-                    <th className="border p-2 text-center">Satuan</th>
-                    <th className="border p-2 text-right">Realisasi Anggaran (Rp)</th>
-                    <th className="border p-2 text-center">Realisasi Vol ({filterTriwulan})</th>
-                    <th className="border p-2 text-center">% Keu</th>
-                    <th className="border p-2 text-center">% Fisik</th>
+                    <th className="border-b border-blue-800 p-3 w-12 text-center font-semibold">No</th>
+                    <th className="border-b border-blue-800 p-3 font-semibold">Kode & Nama</th>
+                    <th className="border-b border-blue-800 p-3 font-semibold">Indikator</th>
+                    <th className="border-b border-blue-800 p-3 text-right font-semibold">Target Anggaran (Rp)</th>
+                    <th className="border-b border-blue-800 p-3 text-center font-semibold">Target Vol</th>
+                    <th className="border-b border-blue-800 p-3 text-center font-semibold">Satuan</th>
+                    <th className="border-b border-blue-800 p-3 text-right font-semibold">Realisasi Anggaran (Rp)</th>
+                    <th className="border-b border-blue-800 p-3 text-center font-semibold">Realisasi Vol ({filterTriwulan})</th>
+                    <th className="border-b border-blue-800 p-3 text-center font-semibold">% Keu</th>
+                    <th className="border-b border-blue-800 p-3 text-center font-semibold">% Fisik</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {/* LOOPING KEGIATAN */}
                   {dataList.filter(k => k.tipe === "kegiatan" && k.parent_id === program.id).map((kegiatan) => (
                     <React.Fragment key={kegiatan.id}>
                       {/* BARIS KEGIATAN */}
-                      <tr className="bg-green-50 font-semibold text-green-900 border-b">
-                        <td className="border p-2 text-center">-</td>
-                        <td className="border p-2">{kegiatan.kode} - {kegiatan.nama}</td>
-                        <td className="border p-2 italic">{kegiatan.indikator}</td>
-                        <td className="border p-2 text-right">Rp {formatRupiah(kegiatan.targetAnggaran)}</td>
-                        <td className="border p-2 text-center">-</td>
-                        <td className="border p-2 text-center">-</td>
-                        <td className="border p-2 text-right">Rp 0</td>
-                        <td className="border p-2 text-center">-</td>
-                        <td className="border p-2 text-center">0%</td>
-                        <td className="border p-2 text-center">0%</td>
+                      <tr className="bg-gray-50 font-semibold text-gray-700 border-b border-gray-200">
+                        <td className="p-3 text-center">-</td>
+                        <td className="p-3">{kegiatan.kode} - {kegiatan.nama}</td>
+                        <td className="p-3 italic text-gray-500">{kegiatan.indikator}</td>
+                        <td className="p-3 text-right">Rp {formatRupiah(kegiatan.targetAnggaran)}</td>
+                        <td className="p-3 text-center">-</td>
+                        <td className="p-3 text-center">-</td>
+                        <td className="p-3 text-right">Rp 0</td>
+                        <td className="p-3 text-center">-</td>
+                        <td className="p-3 text-center">0%</td>
+                        <td className="p-3 text-center">0%</td>
                       </tr>
 
                       {/* LOOPING SUBKEGIATAN */}
@@ -118,17 +124,17 @@ export default function RekapitulasiTab({
                         const persenFisik = hitungPersentase(totalVolRealisasi, targetVol);
 
                         return (
-                          <tr key={sub.id} className="bg-[#fef3c7] hover:bg-yellow-100 border-b">
-                            <td className="border p-2 text-center">{idx + 1}</td>
-                            <td className="border p-2 pl-4">{sub.kode} - {sub.nama}</td>
-                            <td className="border p-2">{sub.indikator}</td>
-                            <td className="border p-2 text-right">Rp {formatRupiah(targetAnggaran)}</td>
-                            <td className="border p-2 text-center">{sub.targetVolume}</td>
-                            <td className="border p-2 text-center">{sub.satuan}</td>
-                            <td className="border p-2 text-right">Rp {formatRupiah(realisasiAnggaran)}</td>
-                            <td className="border p-2 text-center">{totalVolRealisasi}</td>
-                            <td className="border p-2 text-center">{persenKeu}%</td>
-                            <td className="border p-2 text-center">{persenFisik}%</td>
+                          <tr key={sub.id} className="bg-white hover:bg-[#FBCFE8]/20 border-b border-gray-100 transition-colors">
+                            <td className="p-3 text-center text-gray-500">{idx + 1}</td>
+                            <td className="p-3 pl-4 text-gray-800">{sub.kode} - {sub.nama}</td>
+                            <td className="p-3 text-gray-600">{sub.indikator}</td>
+                            <td className="p-3 text-right text-gray-600">Rp {formatRupiah(targetAnggaran)}</td>
+                            <td className="p-3 text-center text-gray-600">{sub.targetVolume}</td>
+                            <td className="p-3 text-center text-gray-600">{sub.satuan}</td>
+                            <td className="p-3 text-right font-semibold text-emerald-600">Rp {formatRupiah(realisasiAnggaran)}</td>
+                            <td className="p-3 text-center font-semibold text-emerald-600">{totalVolRealisasi}</td>
+                            <td className="p-3 text-center font-bold text-[#1D4ED8]">{persenKeu}%</td>
+                            <td className="p-3 text-center font-bold text-[#1D4ED8]">{persenFisik}%</td>
                           </tr>
                         );
                       })}

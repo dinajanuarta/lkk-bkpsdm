@@ -1,19 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  /* Warna Baru Mengikuti Referensi */
-  --color-bkpsdm-blue: #3B82F6; /* Biru Cerah */
-  --color-bkpsdm-dark: #2563EB; /* Biru Hover */
-  --color-bkpsdm-light: #f8fafc; 
-  --color-bkpsdm-green: #10b981; 
+  /* PALET WARNA BARU (BIRU ELEKTRIK & PINK LEMBUT) */
+  --color-brand-dark: #1D4ED8;    /* Biru Tua (Sidebar/Header) */
+  --color-brand-main: #2563EB;    /* Biru Medium (Tombol) */
+  --color-brand-light: #60A5FA;   /* Biru Muda (Aksen) */
+  --color-brand-pink: #FBCFE8;    /* Pink Lembut (Highlight) */
+  
+  --color-bg-body: #F8FAFC;       /* Background Halaman */
+  --color-text-main: #1E293B;     /* Teks Utama */
 }
 
 body {
-  background-color: var(--color-bkpsdm-light);
-  color: #1f2937;
+  background-color: var(--color-bg-body);
+  color: var(--color-text-main);
 }
 
-/* ... (kode @media print biarkan saja sama seperti sebelumnya) ... */
 /* =========================================
    CSS UNTUK FITUR PRINT / CETAK PDF
    ========================================= */

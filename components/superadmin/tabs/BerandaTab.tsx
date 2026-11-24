@@ -37,29 +37,32 @@ export default function BerandaTab({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 print:hidden">
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
           <h3 className="text-gray-500 text-sm font-medium">Total Program</h3>
-          <p className="text-3xl font-bold text-[#1e3a8a] mt-2">{totalProgram}</p>
+          <p className="text-3xl font-bold text-[#1D4ED8] mt-2">{totalProgram}</p>
         </div>
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
           <h3 className="text-gray-500 text-sm font-medium">Total Subkegiatan</h3>
-          <p className="text-3xl font-bold text-red-600 mt-2">{totalSubkegiatan}</p>
+          <p className="text-3xl font-bold text-red-500 mt-2">{totalSubkegiatan}</p>
         </div>
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
           <h3 className="text-gray-500 text-sm font-medium">Total Anggaran</h3>
-          <p className="text-3xl font-bold text-green-600 mt-2">
+          <p className="text-3xl font-bold text-emerald-600 mt-2">
             Rp {formatRupiah(totalAnggaran)}
           </p>
         </div>
       </div>
 
-      {/* TABEL REKAPITULASI SELURUH BIDANG */}
+      {/* TABEL REKAPITULASI (Desain Baru) */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="font-bold text-gray-800 text-lg">Rekapitulasi Realisasi Seluruh Bidang</h3>
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+          <div>
+            <h3 className="font-bold text-gray-800 text-lg">Rekapitulasi Realisasi Seluruh Bidang</h3>
+            <p className="text-sm text-gray-500 mt-1">Data terintegrasi dari input Admin Bidang.</p>
+          </div>
           <div className="flex gap-2">
             <select 
               value={filterTriwulan} 
               onChange={(e) => setFilterTriwulan(e.target.value)}
-              className="border border-gray-300 rounded p-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+              className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] bg-gray-50"
             >
               <option value="Semua">Semua Triwulan</option>
               <option value="TW1">Triwulan 1 (Jan-Mar)</option>
@@ -70,7 +73,7 @@ export default function BerandaTab({
             <select 
               value={filterBidang} 
               onChange={(e) => setFilterBidang(e.target.value)}
-              className="border border-gray-300 rounded p-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+              className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] bg-gray-50"
             >
               <option value="">Semua Bidang</option>
               {DAFTAR_BIDANG.map((b) => (
@@ -80,51 +83,68 @@ export default function BerandaTab({
           </div>
         </div>
 
-        <div className="overflow-x-auto border border-gray-200 rounded">
-          <table className="w-full text-xs text-left border-collapse">
+        <div className="overflow-x-auto rounded-lg border border-gray-200">
+          <table className="w-full text-sm text-left border-collapse">
             <thead>
-              <tr className="bg-[#1e3a8a] text-white">
-                <th className="border p-2">BIDANG</th>
-                <th className="border p-2">PROGRAM / KEGIATAN</th>
-                <th className="border p-2">INDIKATOR</th>
-                <th className="border p-2 text-right">TARGET ANGGARAN</th>
-                <th className="border p-2 text-right">REALISASI ANGGARAN</th>
-                <th className="border p-2 text-center">CAPAIAN (%)</th>
-                <th className="border p-2 text-center">STATUS</th>
+              <tr className="bg-[#1D4ED8] text-white">
+                <th className="border-b border-blue-800 p-3 font-semibold">Bidang</th>
+                <th className="border-b border-blue-800 p-3 font-semibold">Program / Kegiatan</th>
+                <th className="border-b border-blue-800 p-3 font-semibold">Indikator</th>
+                <th className="border-b border-blue-800 p-3 text-right font-semibold">Target Anggaran</th>
+                <th className="border-b border-blue-800 p-3 text-right font-semibold">Realisasi Anggaran</th>
+                <th className="border-b border-blue-800 p-3 text-center font-semibold">Capaian (%)</th>
+                <th className="border-b border-blue-800 p-3 text-center font-semibold">Status</th>
               </tr>
             </thead>
             <tbody>
               {filteredSubkegiatan.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="border p-4 text-center text-gray-500">
+                  <td colSpan={7} className="p-6 text-center text-gray-500">
                     Belum ada data realisasi.
                   </td>
                 </tr>
               ) : (
-                filteredSubkegiatan.map((row) => {
-                  const totalAnggaran = Number(row.realisasiAnggaran || 0);
-                  const persenKeu = hitungPersentase(totalAnggaran, row.targetAnggaran);
+                filteredSubkegiatan.map((row, index) => {
+                  const totalAnggaranRealisasi = Number(row.realisasiAnggaran || 0);
+                  const persenKeu = hitungPersentase(totalAnggaranRealisasi, row.targetAnggaran);
                   
                   const kegiatan = dataList.find(d => d.id === row.parent_id);
                   const program = dataList.find(d => d.id === kegiatan?.parent_id);
 
                   return (
-                    <tr key={row.id} className="bg-[#fef3c7] hover:bg-yellow-100 transition align-top">
-                      <td className="border p-2 font-semibold text-[#1e3a8a]">{getNamaBidang(row.bidang_id)}</td>
-                      <td className="border p-2">
-                        <div className="font-medium">{program?.nama || "-"}</div>
-                        <div className="pl-2 text-gray-600">{kegiatan?.nama || "-"}</div>
-                        <div className="pl-4 text-gray-500 italic">{row.nama}</div>
+                    <tr 
+                      key={row.id} 
+                      className={`hover:bg-[#FBCFE8]/30 transition-colors ${
+                        index % 2 === 0 ? "bg-white" : "bg-gray-50"
+                      }`}
+                    >
+                      <td className="p-3 border-b border-gray-200 font-semibold text-[#1D4ED8]">
+                        {getNamaBidang(row.bidang_id)}
                       </td>
-                      <td className="border p-2">{row.indikator}</td>
-                      <td className="border p-2 text-right">Rp {formatRupiah(row.targetAnggaran)}</td>
-                      <td className="border p-2 text-right">Rp {formatRupiah(totalAnggaran)}</td>
-                      <td className="border p-2 text-center font-bold">{persenKeu}%</td>
-                      <td className="border p-2 text-center">
+                      <td className="p-3 border-b border-gray-200">
+                        <div className="font-medium text-gray-800">{program?.nama || "-"}</div>
+                        <div className="text-xs text-gray-500 mt-1">{kegiatan?.nama || "-"}</div>
+                        <div className="text-xs text-gray-400 italic mt-1">{row.nama}</div>
+                      </td>
+                      <td className="p-3 border-b border-gray-200 text-gray-600">{row.indikator}</td>
+                      <td className="p-3 border-b border-gray-200 text-right text-gray-600">
+                        Rp {formatRupiah(row.targetAnggaran)}
+                      </td>
+                      <td className="p-3 border-b border-gray-200 text-right font-semibold text-emerald-600">
+                        Rp {formatRupiah(totalAnggaranRealisasi)}
+                      </td>
+                      <td className="p-3 border-b border-gray-200 text-center font-bold text-[#1D4ED8]">
+                        {persenKeu}%
+                      </td>
+                      <td className="p-3 border-b border-gray-200 text-center">
                         {row.isLocked ? (
-                          <span className="bg-red-100 text-red-700 px-2 py-1 rounded font-bold">🔒 Terkunci</span>
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">
+                            🔒 Terkunci
+                          </span>
                         ) : (
-                          <span className="bg-green-100 text-green-700 px-2 py-1 rounded font-bold">✅ Terbuka</span>
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
+                            ✅ Terbuka
+                          </span>
                         )}
                       </td>
                     </tr>

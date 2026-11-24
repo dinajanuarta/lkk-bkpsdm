@@ -11,7 +11,7 @@ export default function SuperAdminSidebar({
   onTabChange,
   onLogout,
 }: SuperAdminSidebarProps) {
-  // Daftar menu dengan Ikon SVG Minimalis (Bukan Emoji)
+  // Daftar menu dengan Ikon SVG Minimalis
   const menuItems = [
     { 
       id: "beranda", 
@@ -79,8 +79,8 @@ export default function SuperAdminSidebar({
   ];
 
   return (
-    // Warna Sidebar: Deep Ocean Blue (#0A3C55)
-    <aside className="w-64 bg-[#0E2F76] text-white flex flex-col shadow-xl fixed h-full z-10 print:hidden">
+    // Warna Sidebar: Biru Tua (#1D4ED8)
+    <aside className="w-64 bg-[#1D4ED8] text-white flex flex-col shadow-xl fixed h-full z-10 print:hidden">
       
       <div className="p-6 border-b border-white/10">
         <h1 className="text-xl font-bold leading-tight tracking-wide">LKK BKPSDM</h1>
@@ -94,11 +94,13 @@ export default function SuperAdminSidebar({
             onClick={() => onTabChange(item.id)}
             className={`w-full text-left px-4 py-3 rounded-lg transition font-medium flex items-center gap-3 cursor-pointer ${
               activeTab === item.id
-                ? "bg-[#1951fc] text-white shadow-lg shadow-blue-500/30" // Active: Electric Blue
-                : "text-blue-100/70 hover:bg-white/5 hover:text-white"
+                ? "bg-[#60A5FA] text-[#1D4ED8] shadow-lg shadow-blue-500/30" // Menu Aktif: Biru Muda
+                : "text-blue-100/70 hover:bg-white/10 hover:text-white"
             }`}
           >
-            <span className="opacity-80">{item.icon}</span>
+            <span className={activeTab === item.id ? "text-[#1D4ED8]" : "opacity-80"}>
+              {item.icon}
+            </span>
             {item.label}
           </button>
         ))}
