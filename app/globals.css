@@ -20,17 +20,8 @@ body {
    CSS UNTUK FITUR PRINT / CETAK PDF
    ========================================= */
 @media print {
-  /* Sembunyikan Sidebar, Header, Tombol, dan elemen UI lainnya */
-  body * {
-    visibility: hidden;
-  }
-  
-  /* Hanya tampilkan area tabel laporan */
-  #report-preview, #report-preview * {
-    visibility: visible;
-  }
-  
-  /* Posisikan tabel di pojok kiri atas kertas */
+  body * { visibility: hidden; }
+  #report-preview, #report-preview * { visibility: visible; }
   #report-preview {
     position: absolute;
     left: 0;
@@ -41,8 +32,6 @@ body {
     padding: 0 !important;
     background-color: white !important;
   }
-
-  /* Atur ukuran kertas jadi Landscape (Mendatar) */
   @page {
     size: A4 landscape;
     margin: 10mm;

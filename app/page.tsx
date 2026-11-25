@@ -2,102 +2,92 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { API_ENDPOINTS } from "../lib/api"; // Import URL API
 
 export default function LoginPage() {
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setIsLoading(true);
 
-    try {
-      // Memanggil API palsu (nanti akan otomatis memanggil backend asli jika URL diganti)
-      const response = await fetch(API_ENDPOINTS.login, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      });
-
-      const result = await response.json();
-
-      if (response.ok && result.status === "success") {
-        // Simpan data user di localStorage (sementara, nanti bisa pakai Cookies/NextAuth)
-        localStorage.setItem("user", JSON.stringify(result.data));
-        
-        // Arahkan ke halaman sesuai role
-        if (result.data.role === "Super Admin") {
-          router.push("/superadmin/dashboard");
-        } else {
-          router.push("/admin/input");
-        }
-      } else {
-        setError(result.message || "Login gagal");
-      }
-    } catch {
-      setError("Tidak dapat terhubung ke server. Pastikan backend berjalan.");
-    } finally {
-      setIsLoading(false);
+    // Logika Login Sementara pakai Email @gmail.com
+    if (email === "superadmin@gmail.com" && password === "admin123") {
+      router.push("/superadmin/dashboard"); 
+    } else if (email === "admin.bidang1@gmail.com" && password === "bidang123") {
+      router.push("/admin/input");
+    } else {
+      setError("Email atau password salah!");
     }
   };
 
+  // Cek apakah kedua kolom sudah terisi
+  const isFormValid = email.trim() !== "" && password.trim() !== "";
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-bkpsdm-light">
-      <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-        <h1 className="text-2xl font-bold text-center text-bkpsdm-blue mb-6">
-          Login Sistem LKK
-        </h1>
+    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] relative overflow-hidden font-sans">
+      
+      {/* Dekorasi Background */}
+      <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-blue-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
+      <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] bg-pink-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
+
+      {/* Card Login */}
+      <div className="relative z-10 bg-white p-10 rounded-2xl shadow-xl border border-gray-100 w-full max-w-md">
+        
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-extrabold text-[#1D4ED8] tracking-tight">Login Sistem LKK</h1>
+          <p className="text-sm text-gray-500 mt-2 font-medium">Silakan masuk dengan Email Anda</p>
+        </div>
 
         {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4 text-sm">
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg mb-4 text-sm text-center">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleLogin} className="space-y-4">
+        <form onSubmit={handleLogin} className="space-y-5">
+          {/* Input Email */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Username
-            </label>
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">Email</label>
             <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-bkpsdm-blue"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:border-transparent transition-all"
+              placeholder="Masukkan email Anda"
               required
-              disabled={isLoading}
             />
           </div>
 
+          {/* Input Password */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Password
-            </label>
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">Password</label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-bkpsdm-blue"
+              className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:border-transparent transition-all"
+              placeholder="Masukkan password"
               required
-              disabled={isLoading}
             />
           </div>
 
+          {/* Tombol Login (Disabled jika form kosong) */}
           <button
             type="submit"
-            disabled={isLoading}
-            className={`w-full text-white font-semibold py-2 rounded-md transition duration-200 ${
-              isLoading ? "bg-gray-400 cursor-not-allowed" : "bg-bkpsdm-blue hover:bg-blue-900"
+            disabled={!isFormValid}
+            className={`w-full font-bold py-3.5 rounded-lg shadow-md transition-all duration-200 mt-2 ${
+              isFormValid 
+                ? "bg-[#1D4ED8] text-white hover:bg-[#2563EB] cursor-pointer" 
+                : "bg-gray-300 text-gray-500 cursor-not-allowed"
             }`}
           >
-            {isLoading ? "Memproses..." : "Masuk"}
+            Masuk
           </button>
         </form>
+
       </div>
     </div>
   );
