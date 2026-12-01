@@ -2,15 +2,15 @@
 
 import React from "react";
 import { MasterData, RealisasiItem } from "@/types/lkk";
-import { DAFTAR_BIDANG } from "@/lib/constants";
+import { DAFTAR_BIDANG, BULAN_LIST } from "@/lib/constants";
 import { formatRupiah, hitungPersentase } from "@/lib/utils";
 
 interface RekapitulasiTabProps {
   dataList: MasterData[];
   filterBidang: string;
   setFilterBidang: (val: string) => void;
-  filterTriwulan: string;
-  setFilterTriwulan: (val: string) => void;
+  filterBulan: string;      // <-- Ganti dari Triwulan
+  setFilterBulan: (val: string) => void; // <-- Ganti dari Triwulan
   getRealisasiByPeriode: (targetId: string) => RealisasiItem[];
 }
 
@@ -18,8 +18,8 @@ export default function RekapitulasiTab({
   dataList,
   filterBidang,
   setFilterBidang,
-  filterTriwulan,
-  setFilterTriwulan,
+  filterBulan,
+  setFilterBulan,
   getRealisasiByPeriode,
 }: RekapitulasiTabProps) {
   const filteredPrograms = dataList.filter(
@@ -33,19 +33,18 @@ export default function RekapitulasiTab({
       <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h3 className="text-2xl font-bold text-[#1D4ED8]">Rekapitulasi Realisasi LKK</h3>
-          <p className="text-sm text-gray-500 mt-1">Gabungan data Target dan Realisasi berdasarkan Triwulan.</p>
+          <p className="text-sm text-gray-500 mt-1">Gabungan data Target dan Realisasi berdasarkan Bulan.</p>
         </div>
         <div className="flex gap-2">
           <select 
-            value={filterTriwulan} 
-            onChange={(e) => setFilterTriwulan(e.target.value)}
+            value={filterBulan} 
+            onChange={(e) => setFilterBulan(e.target.value)}
             className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] bg-gray-50"
           >
-            <option value="Semua">Semua Triwulan</option>
-            <option value="TW1">Triwulan 1 (Jan-Mar)</option>
-            <option value="TW2">Triwulan 2 (Apr-Jun)</option>
-            <option value="TW3">Triwulan 3 (Jul-Sep)</option>
-            <option value="TW4">Triwulan 4 (Okt-Des)</option>
+            <option value="Semua">Semua Bulan</option>
+            {BULAN_LIST.map((bulan) => (
+              <option key={bulan} value={bulan}>{bulan}</option>
+            ))}
           </select>
           <select 
             value={filterBidang} 
@@ -90,9 +89,9 @@ export default function RekapitulasiTab({
                     <th className="border-b border-blue-800 p-3 text-center font-semibold">Target Vol</th>
                     <th className="border-b border-blue-800 p-3 text-center font-semibold">Satuan</th>
                     <th className="border-b border-blue-800 p-3 text-right font-semibold">Realisasi Anggaran (Rp)</th>
-                    <th className="border-b border-blue-800 p-3 text-center font-semibold">Realisasi Vol ({filterTriwulan})</th>
+                    <th className="border-b border-blue-800 p-3 text-center font-semibold">Realisasi Vol ({filterBulan})</th>
                     <th className="border-b border-blue-800 p-3 text-center font-semibold">% Keu</th>
-                    <th className="border-b border-blue-800 p-3 text-center font-semibold">% Fisik</th>
+                    <th className="border-b border-blue-800 p-3 text-center font-semibold">Output</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -109,7 +108,7 @@ export default function RekapitulasiTab({
                         <td className="p-3 text-right">Rp 0</td>
                         <td className="p-3 text-center">-</td>
                         <td className="p-3 text-center">0%</td>
-                        <td className="p-3 text-center">0%</td>
+                        <td className="p-3 text-center">0</td>
                       </tr>
 
                       {/* LOOPING SUBKEGIATAN */}
@@ -120,8 +119,10 @@ export default function RekapitulasiTab({
                         const targetAnggaran = Number(sub.targetAnggaran);
                         const realisasiAnggaran = Number(sub.realisasiAnggaran || 0);
                         const persenKeu = hitungPersentase(realisasiAnggaran, targetAnggaran);
+                        
                         const targetVol = Number(sub.targetVolume);
-                        const persenFisik = hitungPersentase(totalVolRealisasi, targetVol);
+                        // Rumus Output Desimal
+                        const desimalOutput = targetVol > 0 ? (totalVolRealisasi / targetVol) : 0;
 
                         return (
                           <tr key={sub.id} className="bg-white hover:bg-[#FBCFE8]/20 border-b border-gray-100 transition-colors">
@@ -134,7 +135,7 @@ export default function RekapitulasiTab({
                             <td className="p-3 text-right font-semibold text-emerald-600">Rp {formatRupiah(realisasiAnggaran)}</td>
                             <td className="p-3 text-center font-semibold text-emerald-600">{totalVolRealisasi}</td>
                             <td className="p-3 text-center font-bold text-[#1D4ED8]">{persenKeu}%</td>
-                            <td className="p-3 text-center font-bold text-[#1D4ED8]">{persenFisik}%</td>
+                            <td className="p-3 text-center font-bold text-[#1D4ED8]">{desimalOutput.toFixed(2)}</td>
                           </tr>
                         );
                       })}

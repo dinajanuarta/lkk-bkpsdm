@@ -10,7 +10,7 @@ import {
   ActivityLog,
   MasterFormData
 } from "@/types/lkk";
-import { DAFTAR_BIDANG, BULAN_LIST, TRIWULAN_MAP } from "@/lib/constants";
+import { DAFTAR_BIDANG, BULAN_LIST } from "@/lib/constants";
 
 // Catatan evaluasi tiap bidang disimpan per bulan
 type CatatanBulananMap = Record<string, { permasalahan: string; upaya: string }>;
@@ -43,7 +43,7 @@ export default function SuperAdminDashboard() {
   
   // State Filter
   const [filterBidang, setFilterBidang] = useState("");
-  const [filterTriwulan, setFilterTriwulan] = useState("Semua");
+  const [filterBulan, setFilterBulan] = useState("Semua"); 
   const [selectedTahun, setSelectedTahun] = useState("2026");
   
   // State Modal Tambah/Edit Data
@@ -101,13 +101,12 @@ export default function SuperAdminDashboard() {
 
   const getNamaBidang = (id: string) => DAFTAR_BIDANG.find(b => b.id === id)?.nama || id;
 
-  // Filter Realisasi by Periode (Triwulan)
+  // Filter Realisasi by Bulan
   const getRealisasiByPeriode = (targetId: string) => {
-    if (filterTriwulan === "Semua") {
+    if (filterBulan === "Semua") {
       return riwayatRealisasi.filter(r => r.target_id === targetId);
     }
-    const bulanTW = TRIWULAN_MAP[filterTriwulan] || [];
-    return riwayatRealisasi.filter(r => r.target_id === targetId && bulanTW.includes(r.bulan));
+    return riwayatRealisasi.filter(r => r.target_id === targetId && r.bulan === filterBulan);
   };
 
   // Modal Master Data Open / Edit Handlers
@@ -390,8 +389,8 @@ export default function SuperAdminDashboard() {
             dataList={dataList}
             filterBidang={filterBidang}
             setFilterBidang={setFilterBidang}
-            filterTriwulan={filterTriwulan}
-            setFilterTriwulan={setFilterTriwulan}
+            filterBulan={filterBulan}        // <-- SUDAH DIPERBAIKI
+            setFilterBulan={setFilterBulan}  // <-- SUDAH DIPERBAIKI
             getRealisasiByPeriode={getRealisasiByPeriode}
           />
         )}
@@ -408,8 +407,8 @@ export default function SuperAdminDashboard() {
         {activeTab === "laporan" && (
           <LaporanTab 
             dataList={dataList}
-            filterTriwulan={filterTriwulan}
-            setFilterTriwulan={setFilterTriwulan}
+            filterBulan={filterBulan} 
+            setFilterBulan={setFilterBulan} 
             getRealisasiByPeriode={getRealisasiByPeriode}
           />
         )}
