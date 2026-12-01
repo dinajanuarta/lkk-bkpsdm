@@ -11,6 +11,8 @@ import {
   MasterFormData
 } from "@/types/lkk";
 import { DAFTAR_BIDANG, BULAN_LIST, TRIWULAN_MAP } from "@/lib/constants";
+// Catatan evaluasi tiap bidang disimpan per bulan
+type CatatanBulananMap = Record<string, { permasalahan: string; upaya: string }>;
 
 import SuperAdminSidebar from "@/components/superadmin/SuperAdminSidebar";
 import SuperAdminHeader from "@/components/superadmin/SuperAdminHeader";
@@ -33,6 +35,7 @@ export default function SuperAdminDashboard() {
   const [dataList, setDataList] = useState<MasterData[]>([]);
   const [logList, setLogList] = useState<ActivityLog[]>([]);
   const [riwayatRealisasi, setRiwayatRealisasi] = useState<RealisasiItem[]>([]);
+  const [catatanPerBidang, setCatatanPerBidang] = useState<Record<string, CatatanBulananMap>>({});
   const [adminList, setAdminList] = useState<AdminAccount[]>([]);
   const [lockedPeriods, setLockedPeriods] = useState<string[]>([]);
   
@@ -73,11 +76,17 @@ export default function SuperAdminDashboard() {
     if (savedLogs) setLogList(JSON.parse(savedLogs));
 
     const allRealisasi: RealisasiItem[] = [];
+    const allCatatan: Record<string, CatatanBulananMap> = {};
     for (let i = 1; i <= 5; i++) {
       const savedR = localStorage.getItem(`realisasi_bidang${i}`);
       if (savedR) allRealisasi.push(...JSON.parse(savedR));
+
+      // Catatan evaluasi bulanan tiap bidang (bidang ke-i = BID00i)
+      const savedC = localStorage.getItem(`catatan_bulanan_bidang${i}`);
+      if (savedC) allCatatan[`BID${String(i).padStart(3, "0")}`] = JSON.parse(savedC);
     }
     setRiwayatRealisasi(allRealisasi);
+    setCatatanPerBidang(allCatatan);
 
     const savedAdmins = localStorage.getItem("admin_list");
     if (savedAdmins) {
@@ -356,11 +365,10 @@ export default function SuperAdminDashboard() {
         {activeTab === "beranda" && (
           <BerandaTab 
             dataList={dataList}
+            riwayatRealisasi={riwayatRealisasi}
+            catatanPerBidang={catatanPerBidang}
             filterBidang={filterBidang}
             setFilterBidang={setFilterBidang}
-            filterTriwulan={filterTriwulan}
-            setFilterTriwulan={setFilterTriwulan}
-            getNamaBidang={getNamaBidang}
           />
         )}
 

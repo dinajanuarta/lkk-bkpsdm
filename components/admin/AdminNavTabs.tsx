@@ -15,7 +15,7 @@ export default function AdminNavTabs({ activeTab, onTabChange }: AdminNavTabsPro
             activeTab === "beranda" ? "border-[#1e3a8a] text-[#1e3a8a]" : "border-transparent text-gray-500 hover:text-gray-700"
           }`}
         >
-          🏠 Beranda
+           Beranda
         </button>
         <button 
           onClick={() => onTabChange("input")} 
@@ -23,7 +23,7 @@ export default function AdminNavTabs({ activeTab, onTabChange }: AdminNavTabsPro
             activeTab === "input" ? "border-[#1e3a8a] text-[#1e3a8a]" : "border-transparent text-gray-500 hover:text-gray-700"
           }`}
         >
-          📝 Input Realisasi
+           Input Realisasi
         </button>
       </div>
     </div>

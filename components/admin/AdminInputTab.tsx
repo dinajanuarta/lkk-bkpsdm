@@ -1,19 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import { MasterData, RealisasiItem } from "@/types/lkk";
 import { BULAN_LIST } from "@/lib/constants";
 import { hitungPersentase } from "@/lib/utils";
+
+// Catatan evaluasi disimpan per bulan: { "November": { permasalahan, upaya }, ... }
+type CatatanBulananMap = Record<string, { permasalahan: string; upaya: string }>;
 
 interface AdminInputTabProps {
   daftarTarget: MasterData[];
   riwayat: RealisasiItem[];
   isBulanLocked: (namaBulan: string) => boolean;
   onBukaModal: (target: MasterData, bulan: string) => void;
-  permasalahan: string;
-  setPermasalahan: (val: string) => void;
-  upaya: string;
-  setUpaya: (val: string) => void;
-  onSimpanCatatan: () => void;
+  catatanBulanan: CatatanBulananMap;
+  onSimpanCatatan: (bulan: string, permasalahan: string, upaya: string) => void;
   totalRealisasiKeseluruhan: number;
   persenTotalBidang: string;
 }
@@ -23,15 +24,43 @@ export default function AdminInputTab({
   riwayat,
   isBulanLocked,
   onBukaModal,
-  permasalahan,
-  setPermasalahan,
-  upaya,
-  setUpaya,
+  catatanBulanan,
   onSimpanCatatan,
   totalRealisasiKeseluruhan,
   persenTotalBidang,
 }: AdminInputTabProps) {
-  const isCatatanFormValid = permasalahan.trim() !== "" && upaya.trim() !== "";
+  // Persentase dibatasi maksimal 100% (realisasi melebihi target tetap tampil 100%)
+  const batasi100 = (val: string | number) => Math.min(Number(val) || 0, 100).toFixed(2);
+
+  // ---- Catatan evaluasi per bulan ----
+  const [bulanCatatan, setBulanCatatan] = useState<string>(
+    BULAN_LIST[new Date().getMonth()] ?? BULAN_LIST[0]
+  );
+  // Draft ketikan per bulan (belum disimpan); bila kosong, tampilkan data tersimpan
+  const [drafts, setDrafts] = useState<Record<string, { permasalahan: string; upaya: string }>>({});
+
+  const tersimpan = catatanBulanan[bulanCatatan];
+  const draft = drafts[bulanCatatan];
+  const nilaiPermasalahan = draft?.permasalahan ?? tersimpan?.permasalahan ?? "";
+  const nilaiUpaya = draft?.upaya ?? tersimpan?.upaya ?? "";
+
+  // Tombol simpan aktif hanya bila kedua kolom sudah terisi
+  const isCatatanFormValid = nilaiPermasalahan.trim() !== "" && nilaiUpaya.trim() !== "";
+
+  const ubahPermasalahan = (val: string) =>
+    setDrafts(prev => ({ ...prev, [bulanCatatan]: { permasalahan: val, upaya: nilaiUpaya } }));
+  const ubahUpaya = (val: string) =>
+    setDrafts(prev => ({ ...prev, [bulanCatatan]: { permasalahan: nilaiPermasalahan, upaya: val } }));
+
+  const handleSimpanCatatan = () => {
+    if (!isCatatanFormValid) return;
+    onSimpanCatatan(bulanCatatan, nilaiPermasalahan, nilaiUpaya);
+    setDrafts(prev => {
+      const next = { ...prev };
+      delete next[bulanCatatan];
+      return next;
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -40,6 +69,9 @@ export default function AdminInputTab({
         <h2 className="text-lg font-bold text-[#1D4ED8] uppercase tracking-wide">
           4. BIDANG PENGEMBANGAN KOMPETENSI APARATUR
         </h2>
+        <p className="text-xs text-gray-500 mt-1">
+          Klik sel bulan untuk mengisi realisasi. Catatan evaluasi kinerja diisi per bulan di bagian bawah tabel.
+        </p>
       </div>
 
       {/* TABEL MATRIKS SEPERTI EXCEL */}
@@ -84,7 +116,7 @@ export default function AdminInputTab({
                     <td className="border border-gray-200 p-2 text-gray-700">{target.indikator}</td>
                     <td className="border border-gray-200 p-2 text-center font-bold text-gray-800">{target.targetVolume}</td>
                     <td className="border border-gray-200 p-2 text-center text-gray-600">{target.satuan}</td>
-                    
+
                     {/* LOOPING BULAN */}
                     {BULAN_LIST.map(bulan => {
                       const isLocked = isBulanLocked(bulan);
@@ -105,11 +137,11 @@ export default function AdminInputTab({
                         </td>
                       );
                     })}
-                    
+
                     {/* TOTAL & PERSEN BARIS */}
                     <td className="border border-gray-200 p-2 text-center font-bold bg-gray-50 text-gray-800">{totalRealisasiBaris}</td>
                     <td className="border border-gray-200 p-2 text-center font-bold bg-gray-50 text-[#1D4ED8]">
-                      {hitungPersentase(totalRealisasiBaris, target.targetVolume)}%
+                      {batasi100(hitungPersentase(totalRealisasiBaris, target.targetVolume))}%
                     </td>
                   </tr>
                 );
@@ -130,10 +162,30 @@ export default function AdminInputTab({
         </table>
       </div>
 
-      {/* BAGIAN CATATAN PERMASALAHAN & UPAYA */}
+      {/* CATATAN EVALUASI KINERJA (per bulan) */}
       <div className="mt-8 space-y-4 bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-        <div className="mb-2">
-          <h3 className="font-bold text-lg text-[#1D4ED8]">Catatan Evaluasi Kinerja</h3>
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <h3 className="font-bold text-lg text-[#1D4ED8]">Catatan Evaluasi Kinerja</h3>
+            <p className="text-xs text-gray-500">Pilih bulan, lalu isi catatan untuk bulan tersebut. Bulan bertanda ✓ sudah punya catatan.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor="bulan-catatan" className="text-sm font-medium text-gray-600">
+              Bulan:
+            </label>
+            <select
+              id="bulan-catatan"
+              value={bulanCatatan}
+              onChange={(e) => setBulanCatatan(e.target.value)}
+              className="border border-gray-300 rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
+            >
+              {BULAN_LIST.map(b => (
+                <option key={b} value={b}>
+                  {b}{catatanBulanan[b] ? " ✓" : ""}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div>
@@ -142,8 +194,8 @@ export default function AdminInputTab({
           </label>
           <textarea 
             rows={3} 
-            value={permasalahan} 
-            onChange={(e) => setPermasalahan(e.target.value)} 
+            value={nilaiPermasalahan} 
+            onChange={(e) => ubahPermasalahan(e.target.value)} 
             placeholder="1. ..."
             className="w-full border border-gray-300 rounded-lg p-3 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8]"
           ></textarea>
@@ -154,27 +206,27 @@ export default function AdminInputTab({
           </label>
           <textarea 
             rows={3} 
-            value={upaya} 
-            onChange={(e) => setUpaya(e.target.value)} 
+            value={nilaiUpaya} 
+            onChange={(e) => ubahUpaya(e.target.value)} 
             placeholder="1. ..."
             className="w-full border border-gray-300 rounded-lg p-3 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8]"
           ></textarea>
         </div>
-        
+
         <button 
-          onClick={onSimpanCatatan}
+          type="button"
+          onClick={handleSimpanCatatan}
           disabled={!isCatatanFormValid}
           className={`px-6 py-2.5 rounded-lg shadow-md transition font-bold text-sm text-white ${
-            isCatatanFormValid 
-              ? "bg-[#1D4ED8] hover:bg-[#2563EB] cursor-pointer" 
+            isCatatanFormValid
+              ? "bg-[#1D4ED8] hover:bg-[#2563EB] cursor-pointer"
               : "bg-gray-400 cursor-not-allowed"
           }`}
-          title={!isCatatanFormValid ? "Isi kedua kolom terlebih dahulu" : "Simpan Catatan"}
+          title={!isCatatanFormValid ? "Isi kedua kolom terlebih dahulu" : `Simpan catatan bulan ${bulanCatatan}`}
         >
-          Simpan Catatan
+          Simpan Catatan {bulanCatatan}
         </button>
       </div>
-
     </div>
   );
 }

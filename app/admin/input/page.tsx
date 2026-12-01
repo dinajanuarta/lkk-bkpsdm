@@ -10,6 +10,8 @@ import AdminNavTabs from "@/components/admin/AdminNavTabs";
 import AdminBerandaTab from "@/components/admin/AdminBerandaTab";
 import AdminInputTab from "@/components/admin/AdminInputTab";
 import RealisasiModal from "@/components/admin/RealisasiModal";
+// Catatan evaluasi disimpan per bulan: { "November": { permasalahan, upaya }, ... }
+type CatatanBulananMap = Record<string, { permasalahan: string; upaya: string }>;
 
 export default function AdminBidangInput() {
   const router = useRouter();
@@ -22,16 +24,15 @@ export default function AdminBidangInput() {
   const [riwayat, setRiwayat] = useState<RealisasiItem[]>([]);
   const [lockedPeriods, setLockedPeriods] = useState<string[]>([]);
   
-  // State Form Modal
+  // State Form Modal Realisasi
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTarget, setSelectedTarget] = useState<MasterData | null>(null);
   const [bulanAktif, setBulanAktif] = useState("");
   const [volume, setVolume] = useState("");
   const [penjelasanFisik, setPenjelasanFisik] = useState("");
   
-  // State untuk Catatan Bawah
-  const [permasalahan, setPermasalahan] = useState("");
-  const [upaya, setUpaya] = useState("");
+  // State Catatan Evaluasi (per bulan)
+  const [catatanBulanan, setCatatanBulanan] = useState<CatatanBulananMap>({});
 
   // Ambil data saat halaman dimuat
   useEffect(() => {
@@ -52,22 +53,12 @@ export default function AdminBidangInput() {
     const savedRiwayat = localStorage.getItem("realisasi_bidang1");
     if (savedRiwayat) setRiwayat(JSON.parse(savedRiwayat));
 
-    const savedCatatan = localStorage.getItem("catatan_bidang1");
-    if (savedCatatan) {
-      const parsedCatatan = JSON.parse(savedCatatan);
-      setPermasalahan(parsedCatatan.permasalahan || "");
-      setUpaya(parsedCatatan.upaya || "");
-    }
+    const savedCatatan = localStorage.getItem("catatan_bulanan_bidang1");
+    if (savedCatatan) setCatatanBulanan(JSON.parse(savedCatatan));
 
     const savedLocked = localStorage.getItem("locked_periods");
     if (savedLocked) setLockedPeriods(JSON.parse(savedLocked));
   }, []);
-
-  // Simpan Catatan Permasalahan & Upaya
-  const handleSimpanCatatan = () => {
-    localStorage.setItem("catatan_bidang1", JSON.stringify({ permasalahan, upaya }));
-    alert("Catatan berhasil disimpan!");
-  };
 
   // Cek apakah bulan terlewat atau dikunci
   const isBulanLocked = (namaBulan: string) => {
@@ -136,6 +127,36 @@ export default function AdminBidangInput() {
     alert("Realisasi berhasil disimpan!");
   };
 
+  // Simpan catatan evaluasi untuk satu bulan
+  const handleSimpanCatatan = (bulan: string, permasalahan: string, upaya: string) => {
+    const permasalahanBersih = permasalahan.trim();
+    const upayaBersih = upaya.trim();
+
+    const updated: CatatanBulananMap = { ...catatanBulanan };
+    if (!permasalahanBersih && !upayaBersih) {
+      // Kedua kolom dikosongkan: hapus catatan bulan ini
+      delete updated[bulan];
+    } else {
+      updated[bulan] = { permasalahan: permasalahanBersih, upaya: upayaBersih };
+    }
+
+    setCatatanBulanan(updated);
+    localStorage.setItem("catatan_bulanan_bidang1", JSON.stringify(updated));
+
+    // Catat Log
+    const logBaru = {
+      id: Date.now().toString(),
+      waktu: new Date().toLocaleString('id-ID'),
+      user: "admin_bidang1",
+      aksi: "Update Catatan Evaluasi",
+      detail: `Memperbarui catatan evaluasi kinerja bulan ${bulan}.`
+    };
+    const existingLogs = JSON.parse(localStorage.getItem("log_aktivitas") || "[]");
+    localStorage.setItem("log_aktivitas", JSON.stringify([logBaru, ...existingLogs]));
+
+    alert(`Catatan bulan ${bulan} berhasil disimpan!`);
+  };
+
   // Hitung Total Keseluruhan Bidang
   let totalTargetKeseluruhan = 0;
   let totalRealisasiKeseluruhan = 0;
@@ -148,7 +169,10 @@ export default function AdminBidangInput() {
     });
   });
 
-  const persenTotalBidang = hitungPersentase(totalRealisasiKeseluruhan, totalTargetKeseluruhan);
+  const persenTotalBidang = Math.min(
+    Number(hitungPersentase(totalRealisasiKeseluruhan, totalTargetKeseluruhan)) || 0,
+    100
+  ).toFixed(2);
 
   return (
     <div className="min-h-screen bg-white font-sans pb-10">
@@ -162,7 +186,9 @@ export default function AdminBidangInput() {
             totalTargetKeseluruhan={totalTargetKeseluruhan}
             totalRealisasiKeseluruhan={totalRealisasiKeseluruhan}
             persenTotalBidang={persenTotalBidang}
+            daftarTarget={daftarTarget}
             riwayat={riwayat}
+            catatanBulanan={catatanBulanan}
           />
         )}
 
@@ -172,10 +198,7 @@ export default function AdminBidangInput() {
             riwayat={riwayat}
             isBulanLocked={isBulanLocked}
             onBukaModal={handleBukaModal}
-            permasalahan={permasalahan}
-            setPermasalahan={setPermasalahan}
-            upaya={upaya}
-            setUpaya={setUpaya}
+            catatanBulanan={catatanBulanan}
             onSimpanCatatan={handleSimpanCatatan}
             totalRealisasiKeseluruhan={totalRealisasiKeseluruhan}
             persenTotalBidang={persenTotalBidang}
