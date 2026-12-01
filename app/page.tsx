@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
@@ -13,11 +13,28 @@ export default function LoginPage() {
     e.preventDefault();
     setError("");
 
-    // Logika Login Sementara pakai Email @gmail.com
+    // Ambil daftar admin dari localStorage
+    const savedAdmins = localStorage.getItem("admin_list");
+    const adminList = savedAdmins ? JSON.parse(savedAdmins) : [];
+
+    // Cek apakah ada akun dengan email & password yang cocok
+    const foundAdmin = adminList.find(
+      (adm: any) => (adm.email === email || adm.username === email) && adm.password === password
+    );
+
     if (email === "superadmin@gmail.com" && password === "admin123") {
+      // Login sebagai Super Admin
       router.push("/superadmin/dashboard"); 
-    } else if (email === "admin.bidang1@gmail.com" && password === "bidang123") {
-      router.push("/admin/input");
+    } else if (foundAdmin) {
+      // Login sebagai Admin Bidang
+      if (foundAdmin.wajibGantiPassword) {
+        // Jika wajib ganti password, arahkan ke halaman ganti password
+        localStorage.setItem("temp_user_email", foundAdmin.email);
+        router.push("/ganti-password");
+      } else {
+        // Jika sudah ganti password, arahkan ke halaman admin
+        router.push("/admin/input");
+      }
     } else {
       setError("Email atau password salah!");
     }
@@ -74,7 +91,7 @@ export default function LoginPage() {
             />
           </div>
 
-          {/* Tombol Login (Disabled jika form kosong) */}
+          {/* Tombol Login */}
           <button
             type="submit"
             disabled={!isFormValid}

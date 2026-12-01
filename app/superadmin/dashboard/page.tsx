@@ -11,6 +11,7 @@ import {
   MasterFormData
 } from "@/types/lkk";
 import { DAFTAR_BIDANG, BULAN_LIST, TRIWULAN_MAP } from "@/lib/constants";
+
 // Catatan evaluasi tiap bidang disimpan per bulan
 type CatatanBulananMap = Record<string, { permasalahan: string; upaya: string }>;
 
@@ -76,7 +77,6 @@ export default function SuperAdminDashboard() {
       const savedR = localStorage.getItem(`realisasi_bidang${i}`);
       if (savedR) allRealisasi.push(...JSON.parse(savedR));
 
-      // Catatan evaluasi bulanan tiap bidang (bidang ke-i = BID00i)
       const savedC = localStorage.getItem(`catatan_bulanan_bidang${i}`);
       if (savedC) allCatatan[`BID${String(i).padStart(3, "0")}`] = JSON.parse(savedC);
     }
@@ -282,9 +282,8 @@ export default function SuperAdminDashboard() {
               nama: form.nama,
               nip: form.nip,
               email: form.email,
-              username: form.email, // login memakai email
+              username: form.email, 
               bidang_id: form.bidang_id,
-              // Password hanya berubah bila diisi; akun lalu wajib ganti password
               ...(form.passwordSementara
                 ? { password: form.passwordSementara, wajibGantiPassword: true }
                 : {}),
@@ -294,7 +293,7 @@ export default function SuperAdminDashboard() {
     } else {
       const akunBaru: AkunAdmin = {
         id: `USR-${Date.now()}`,
-        username: form.email, // login memakai email
+        username: form.email, 
         password: form.passwordSementara,
         bidang_id: form.bidang_id,
         nama: form.nama,
@@ -302,6 +301,7 @@ export default function SuperAdminDashboard() {
         email: form.email,
         role: "Admin Bidang",
         wajibGantiPassword: true,
+        isActive: true, // Default aktif
       };
       updatedAdmins = [...adminList, akunBaru];
       alert(`Akun berhasil ditambahkan! Berikan email dan password sementara kepada ${form.nama}.`);
@@ -311,9 +311,13 @@ export default function SuperAdminDashboard() {
     localStorage.setItem("admin_list", JSON.stringify(updatedAdmins));
   };
 
-  const handleHapusAdmin = (id: string) => {
-    if (confirm("Yakin ingin menghapus akun ini?")) {
-      const updatedAdmins = adminList.filter(a => a.id !== id);
+  // Toggle Status Aktif/Nonaktif
+  const handleToggleStatus = (adm: AkunAdmin) => {
+    const isCurrentlyActive = adm.isActive !== false;
+    if (confirm(`Yakin ingin ${isCurrentlyActive ? 'menonaktifkan' : 'mengaktifkan'} akun ${adm.nama || adm.username}?`)) {
+      const updatedAdmins = adminList.map(a => 
+        a.id === adm.id ? { ...a, isActive: !isCurrentlyActive } : a
+      );
       setAdminList(updatedAdmins);
       localStorage.setItem("admin_list", JSON.stringify(updatedAdmins));
     }
@@ -414,7 +418,7 @@ export default function SuperAdminDashboard() {
           <ManajemenAkunTab 
             adminList={adminList}
             onSimpanAkun={handleSimpanAkun}
-            onHapusAdmin={handleHapusAdmin}
+            onToggleStatus={handleToggleStatus}
             getNamaBidang={getNamaBidang}
           />
         )}

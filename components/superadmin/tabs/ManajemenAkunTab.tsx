@@ -4,13 +4,13 @@ import { useState } from "react";
 import { AdminAccount } from "@/types/lkk";
 import { DAFTAR_BIDANG } from "@/lib/constants";
 
-// Akun admin dengan data tambahan (nama, NIP, email, status password)
 export type AkunAdmin = AdminAccount & {
   nama?: string;
   nip?: string;
   email?: string;
   role?: string;
   wajibGantiPassword?: boolean;
+  isActive?: boolean; // <-- Tambahan untuk status aktif/nonaktif
 };
 
 export interface FormAkun {
@@ -24,7 +24,7 @@ export interface FormAkun {
 interface ManajemenAkunTabProps {
   adminList: AkunAdmin[];
   onSimpanAkun: (form: FormAkun, editId: string | null) => void;
-  onHapusAdmin: (id: string) => void;
+  onToggleStatus: (adm: AkunAdmin) => void; // <-- Menggantikan onHapusAdmin
   getNamaBidang: (id: string) => string;
 }
 
@@ -38,7 +38,6 @@ const FORM_KOSONG: FormAkun = {
   passwordSementara: "",
 };
 
-// Password acak 8 karakter (tanpa huruf/angka yang mirip seperti O, 0, l, 1)
 const buatPasswordAcak = () => {
   const karakter = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let hasil = "";
@@ -54,7 +53,7 @@ const inputClass =
 export default function ManajemenAkunTab({
   adminList,
   onSimpanAkun,
-  onHapusAdmin,
+  onToggleStatus,
   getNamaBidang,
 }: ManajemenAkunTabProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -140,7 +139,6 @@ export default function ManajemenAkunTab({
 
   return (
     <div className="space-y-6">
-      {/* DAFTAR AKUN */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div className="p-5 flex items-center justify-between gap-4 border-b border-gray-200 bg-gray-50">
           <div>
@@ -166,7 +164,7 @@ export default function ManajemenAkunTab({
                 <th className="p-3 font-semibold">NIP</th>
                 <th className="p-3 font-semibold">Email</th>
                 <th className="p-3 font-semibold">Bidang</th>
-                <th className="p-3 font-semibold text-center">Status Password</th>
+                <th className="p-3 font-semibold text-center">Status Akun</th>
                 <th className="p-3 font-semibold text-center">Aksi</th>
               </tr>
             </thead>
@@ -198,9 +196,9 @@ export default function ManajemenAkunTab({
                       {getNamaBidang(adm.bidang_id)}
                     </td>
                     <td className="p-3 border-b border-gray-200 text-center">
-                      {adm.wajibGantiPassword ? (
-                        <span className="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700">
-                          Password Sementara
+                      {adm.isActive === false ? (
+                        <span className="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">
+                          Nonaktif
                         </span>
                       ) : (
                         <span className="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
@@ -219,10 +217,14 @@ export default function ManajemenAkunTab({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onHapusAdmin(adm.id)}
-                          className="px-3 py-1.5 rounded bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+                          onClick={() => onToggleStatus(adm)}
+                          className={`px-3 py-1.5 rounded text-white text-xs font-bold cursor-pointer ${
+                            adm.isActive === false
+                              ? "bg-emerald-500 hover:bg-emerald-600"
+                              : "bg-red-500 hover:bg-red-600"
+                          }`}
                         >
-                          Hapus
+                          {adm.isActive === false ? "Aktifkan" : "Nonaktifkan"}
                         </button>
                       </div>
                     </td>
@@ -254,7 +256,6 @@ export default function ManajemenAkunTab({
 
             <form onSubmit={handleSubmit} noValidate>
               <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-                {/* Nama Lengkap */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">
                     Nama Lengkap <span className="text-red-500">*</span>
@@ -270,7 +271,6 @@ export default function ManajemenAkunTab({
                   {pesanError("nama")}
                 </div>
 
-                {/* NIP */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">
                     NIP <span className="text-red-500">*</span>
@@ -287,7 +287,6 @@ export default function ManajemenAkunTab({
                   {pesanError("nip")}
                 </div>
 
-                {/* Email */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">
                     Email <span className="text-red-500">*</span>
@@ -302,7 +301,6 @@ export default function ManajemenAkunTab({
                   {pesanError("email")}
                 </div>
 
-                {/* Role */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">
                     Role <span className="text-red-500">*</span>
@@ -312,7 +310,6 @@ export default function ManajemenAkunTab({
                   </select>
                 </div>
 
-                {/* Bidang */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">
                     Bidang <span className="text-red-500">*</span>
@@ -332,7 +329,6 @@ export default function ManajemenAkunTab({
                   {pesanError("bidang_id")}
                 </div>
 
-                {/* Password Sementara */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="block text-sm font-medium text-gray-700">
@@ -357,7 +353,6 @@ export default function ManajemenAkunTab({
                   {pesanError("passwordSementara")}
                 </div>
 
-                {/* Info */}
                 <div className="md:col-span-2 bg-blue-50 border border-blue-100 rounded-lg px-4 py-3 text-sm text-gray-600 flex items-center gap-3">
                   <span className="text-[#1D4ED8] font-bold">ⓘ</span>
                   <span>
