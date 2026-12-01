@@ -24,6 +24,7 @@ import LaporanTab from "@/components/superadmin/tabs/LaporanTab";
 import ManajemenAkunTab from "@/components/superadmin/tabs/ManajemenAkunTab";
 import LogAktivitasTab from "@/components/superadmin/tabs/LogAktivitasTab";
 import MasterDataModal from "@/components/superadmin/modals/MasterDataModal";
+import type { AkunAdmin, FormAkun } from "@/components/superadmin/tabs/ManajemenAkunTab";
 
 export default function SuperAdminDashboard() {
   const router = useRouter();
@@ -36,7 +37,7 @@ export default function SuperAdminDashboard() {
   const [logList, setLogList] = useState<ActivityLog[]>([]);
   const [riwayatRealisasi, setRiwayatRealisasi] = useState<RealisasiItem[]>([]);
   const [catatanPerBidang, setCatatanPerBidang] = useState<Record<string, CatatanBulananMap>>({});
-  const [adminList, setAdminList] = useState<AdminAccount[]>([]);
+  const [adminList, setAdminList] = useState<AkunAdmin[]>([]);
   const [lockedPeriods, setLockedPeriods] = useState<string[]>([]);
   
   // State Filter
@@ -44,12 +45,6 @@ export default function SuperAdminDashboard() {
   const [filterTriwulan, setFilterTriwulan] = useState("Semua");
   const [selectedTahun, setSelectedTahun] = useState("2026");
   
-  // State Manajemen Akun
-  const [newUsername, setNewUsername] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [newBidangId, setNewBidangId] = useState("");
-  const [editAdminId, setEditAdminId] = useState<string | null>(null);
-
   // State Modal Tambah/Edit Data
   const [modalTipe, setModalTipe] = useState<MasterDataTipe | null>(null);
   const [editMasterId, setEditMasterId] = useState<string | null>(null);
@@ -275,43 +270,45 @@ export default function SuperAdminDashboard() {
   };
 
   // Manajemen Akun Admin
-  const handleSimpanAdmin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newUsername || !newPassword || !newBidangId) return alert("Lengkapi semua data!");
+  const handleSimpanAkun = (form: FormAkun, editId: string | null) => {
+    let updatedAdmins: AkunAdmin[];
 
-    let updatedAdmins: AdminAccount[];
-    if (editAdminId) {
-      updatedAdmins = adminList.map(adm => 
-        adm.id === editAdminId 
-          ? { ...adm, username: newUsername, password: newPassword, bidang_id: newBidangId } 
-          : adm
+    if (editId) {
+      updatedAdmins = adminList.map(adm =>
+        adm.id !== editId
+          ? adm
+          : {
+              ...adm,
+              nama: form.nama,
+              nip: form.nip,
+              email: form.email,
+              username: form.email, // login memakai email
+              bidang_id: form.bidang_id,
+              // Password hanya berubah bila diisi; akun lalu wajib ganti password
+              ...(form.passwordSementara
+                ? { password: form.passwordSementara, wajibGantiPassword: true }
+                : {}),
+            }
       );
-      setEditAdminId(null);
       alert("Akun berhasil diperbarui!");
     } else {
-      if (adminList.some(a => a.username === newUsername)) return alert("Username sudah dipakai!");
-      const newAdmin: AdminAccount = {
+      const akunBaru: AkunAdmin = {
         id: `USR-${Date.now()}`,
-        username: newUsername,
-        password: newPassword,
-        bidang_id: newBidangId
+        username: form.email, // login memakai email
+        password: form.passwordSementara,
+        bidang_id: form.bidang_id,
+        nama: form.nama,
+        nip: form.nip,
+        email: form.email,
+        role: "Admin Bidang",
+        wajibGantiPassword: true,
       };
-      updatedAdmins = [...adminList, newAdmin];
-      alert("Akun baru berhasil ditambahkan!");
+      updatedAdmins = [...adminList, akunBaru];
+      alert(`Akun berhasil ditambahkan! Berikan email dan password sementara kepada ${form.nama}.`);
     }
 
     setAdminList(updatedAdmins);
     localStorage.setItem("admin_list", JSON.stringify(updatedAdmins));
-    setNewUsername(""); 
-    setNewPassword(""); 
-    setNewBidangId("");
-  };
-
-  const handleEditAdmin = (adm: AdminAccount) => {
-    setEditAdminId(adm.id);
-    setNewUsername(adm.username);
-    setNewPassword(adm.password || "");
-    setNewBidangId(adm.bidang_id);
   };
 
   const handleHapusAdmin = (id: string) => {
@@ -416,21 +413,7 @@ export default function SuperAdminDashboard() {
         {activeTab === "manajemen" && (
           <ManajemenAkunTab 
             adminList={adminList}
-            newUsername={newUsername}
-            setNewUsername={setNewUsername}
-            newPassword={newPassword}
-            setNewPassword={setNewPassword}
-            newBidangId={newBidangId}
-            setNewBidangId={setNewBidangId}
-            editAdminId={editAdminId}
-            onBatalEdit={() => {
-              setEditAdminId(null);
-              setNewUsername("");
-              setNewPassword("");
-              setNewBidangId("");
-            }}
-            onSimpanAdmin={handleSimpanAdmin}
-            onEditAdmin={handleEditAdmin}
+            onSimpanAkun={handleSimpanAkun}
             onHapusAdmin={handleHapusAdmin}
             getNamaBidang={getNamaBidang}
           />
