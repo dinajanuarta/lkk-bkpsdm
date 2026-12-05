@@ -4,11 +4,9 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { 
   MasterData, 
-  MasterDataTipe, 
   RealisasiItem, 
   AdminAccount, 
-  ActivityLog,
-  MasterFormData
+  ActivityLog
 } from "@/types/lkk";
 import { DAFTAR_BIDANG, BULAN_LIST } from "@/lib/constants";
 
@@ -19,13 +17,51 @@ import SuperAdminSidebar from "@/components/superadmin/SuperAdminSidebar";
 import SuperAdminHeader from "@/components/superadmin/SuperAdminHeader";
 import BerandaTab from "@/components/superadmin/tabs/BerandaTab";
 import MasterDataTab from "@/components/superadmin/tabs/MasterDataTab";
-import RekapitulasiTab from "@/components/superadmin/tabs/RekapitulasiTab";
 import KunciPeriodeTab from "@/components/superadmin/tabs/KunciPeriodeTab";
 import LaporanTab from "@/components/superadmin/tabs/LaporanTab";
 import ManajemenAkunTab from "@/components/superadmin/tabs/ManajemenAkunTab";
 import LogAktivitasTab from "@/components/superadmin/tabs/LogAktivitasTab";
-import MasterDataModal from "@/components/superadmin/modals/MasterDataModal";
 import type { AkunAdmin, FormAkun } from "@/components/superadmin/tabs/ManajemenAkunTab";
+import type { TambahPayload, EditPayload } from "@/components/superadmin/modals/MasterDataModal";
+
+// Anggaran kegiatan = jumlah sub kegiatannya, anggaran program = jumlah kegiatannya.
+// Dipanggil setiap kali data Master Data berubah supaya angkanya selalu cocok.
+const hitungUlangTotal = (list: MasterData[]): MasterData[] => {
+  const totalKegiatan: Record<string, { target: number; realisasi: number }> = {};
+  list
+    .filter(d => d.tipe === "subkegiatan" && d.parent_id)
+    .forEach(s => {
+      const id = s.parent_id as string;
+      const t = totalKegiatan[id] ?? { target: 0, realisasi: 0 };
+      t.target += Number(s.targetAnggaran || 0);
+      t.realisasi += Number(s.realisasiAnggaran || 0);
+      totalKegiatan[id] = t;
+    });
+
+  const totalProgram: Record<string, { target: number; realisasi: number }> = {};
+  list
+    .filter(d => d.tipe === "kegiatan" && d.parent_id)
+    .forEach(k => {
+      const dariSub = totalKegiatan[k.id] ?? { target: 0, realisasi: 0 };
+      const id = k.parent_id as string;
+      const t = totalProgram[id] ?? { target: 0, realisasi: 0 };
+      t.target += dariSub.target;
+      t.realisasi += dariSub.realisasi;
+      totalProgram[id] = t;
+    });
+
+  return list.map(d => {
+    if (d.tipe === "kegiatan") {
+      const t = totalKegiatan[d.id] ?? { target: 0, realisasi: 0 };
+      return { ...d, targetAnggaran: String(t.target), realisasiAnggaran: String(t.realisasi) };
+    }
+    if (d.tipe === "program") {
+      const t = totalProgram[d.id] ?? { target: 0, realisasi: 0 };
+      return { ...d, targetAnggaran: String(t.target), realisasiAnggaran: String(t.realisasi) };
+    }
+    return d;
+  });
+};
 
 export default function SuperAdminDashboard() {
   const router = useRouter();
@@ -45,23 +81,6 @@ export default function SuperAdminDashboard() {
   const [filterBidang, setFilterBidang] = useState("");
   const [filterBulan, setFilterBulan] = useState("Semua"); 
   const [selectedTahun, setSelectedTahun] = useState("2026");
-  
-  // State Modal Tambah/Edit Data
-  const [modalTipe, setModalTipe] = useState<MasterDataTipe | null>(null);
-  const [editMasterId, setEditMasterId] = useState<string | null>(null);
-  
-  // Form Data Master
-  const [formData, setFormData] = useState<MasterFormData>({
-    bidang_id: "BID001",
-    program_id: "",
-    kegiatan_id: "",
-    kode: "", 
-    nama: "", 
-    indikator: "", 
-    targetVol: "", 
-    satuan: "", 
-    targetAnggaran: ""
-  });
 
   // Load Data
   useEffect(() => {
@@ -109,145 +128,111 @@ export default function SuperAdminDashboard() {
     return riwayatRealisasi.filter(r => r.target_id === targetId && r.bulan === filterBulan);
   };
 
-  // Modal Master Data Open / Edit Handlers
-  const handleEditMaster = (item: MasterData) => {
-    setEditMasterId(item.id);
-    setModalTipe(item.tipe);
-    
-    let pId = "";
-    let kId = "";
-    if (item.tipe === "kegiatan" && item.parent_id) pId = item.parent_id;
-    if (item.tipe === "subkegiatan" && item.parent_id) {
-      kId = item.parent_id;
-      const parentKeg = dataList.find(d => d.id === kId);
-      if (parentKeg) pId = parentKeg.parent_id || "";
-    }
-
-    setFormData({
-      bidang_id: item.bidang_id,
-      program_id: pId,
-      kegiatan_id: kId,
-      kode: item.kode,
-      nama: item.nama,
-      indikator: item.indikator,
-      targetVol: item.targetVolume,
-      satuan: item.satuan,
-      targetAnggaran: item.targetAnggaran
-    });
+  // ============================================================
+  // MASTER DATA
+  // ============================================================
+  const simpanMaster = (list: MasterData[]) => {
+    setDataList(list);
+    localStorage.setItem("master_program", JSON.stringify(list));
   };
 
-  const handleTambahProgram = () => {
-    setModalTipe("program");
-    setEditMasterId(null);
-    setFormData({
-      bidang_id: "BID001",
-      program_id: "",
-      kegiatan_id: "",
-      kode: "",
-      nama: "",
-      indikator: "",
-      targetVol: "",
-      satuan: "",
-      targetAnggaran: ""
-    });
+  // Mengisi data contoh saat Master Data masih kosong
+  const handleIsiDataAwal = (data: MasterData[]) => {
+    simpanMaster(data);
   };
 
-  const handleTambahKegiatan = (program: MasterData) => {
-    setModalTipe("kegiatan");
-    setEditMasterId(null);
-    setFormData({
-      ...formData,
-      bidang_id: program.bidang_id,
-      program_id: program.id
-    });
-  };
+  // Tambah program / kegiatan / sub kegiatan dari popup "Tambah program & indikator"
+  const handleTambah = (p: TambahPayload) => {
+    const stempel = Date.now();
+    const baru: MasterData[] = [];
+    const ditambahkan: string[] = [];
 
-  const handleTambahSubkegiatan = (programId: string, kegiatan: MasterData) => {
-    setModalTipe("subkegiatan");
-    setEditMasterId(null);
-    setFormData({
-      ...formData,
-      bidang_id: kegiatan.bidang_id,
-      program_id: programId,
-      kegiatan_id: kegiatan.id
-    });
-  };
-
-  // Simpan Master Data Cepat
-  const handleSimpanCepat = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (modalTipe === "subkegiatan") {
-      if (!formData.targetVol || !formData.satuan || !formData.targetAnggaran) {
-        return alert("Target Volume, Satuan, dan Anggaran wajib diisi!");
-      }
-    }
-
-    let parentId: string | null = null;
-    let bidangId = formData.bidang_id;
-    const kode = formData.kode;
-    const nama = formData.nama;
-
-    if (modalTipe === "kegiatan") {
-      parentId = formData.program_id;
-      const prog = dataList.find(d => d.id === parentId);
-      if (prog) bidangId = prog.bidang_id;
-    } else if (modalTipe === "subkegiatan") {
-      parentId = formData.kegiatan_id;
-      const keg = dataList.find(d => d.id === parentId);
-      if (keg) bidangId = keg.bidang_id;
-    }
-
-    if (editMasterId) {
-      const updatedList = dataList.map(item => 
-        item.id === editMasterId 
-          ? { 
-              ...item, 
-              indikator: formData.indikator, 
-              targetVolume: formData.targetVol, 
-              satuan: formData.satuan, 
-              targetAnggaran: formData.targetAnggaran 
-            } 
-          : item
-      );
-      setDataList(updatedList);
-      localStorage.setItem("master_program", JSON.stringify(updatedList));
-      alert("Data berhasil diperbarui!");
-    } else {
-      const newData: MasterData = {
-        id: Date.now().toString(),
-        parent_id: parentId,
-        bidang_id: bidangId,
-        tipe: modalTipe as MasterDataTipe,
-        kode: kode,
-        nama: nama,
-        indikator: formData.indikator || "-",
-        targetVolume: formData.targetVol || "0",
-        satuan: formData.satuan || "-",
-        targetAnggaran: formData.targetAnggaran || "0",
+    let programId = p.programId;
+    if (!programId && p.programBaru) {
+      programId = `P-${stempel}`;
+      baru.push({
+        id: programId,
+        parent_id: null,
+        bidang_id: p.bidang_id,
+        urusan_id: p.urusan_id,
+        tipe: "program",
+        kode: p.programBaru.kode,
+        nama: p.programBaru.nama,
+        indikator: p.programBaru.indikator,
+        targetVolume: "0",
+        satuan: "-",
+        targetAnggaran: "0",
         realisasiAnggaran: "0",
-        isLocked: false,
-      };
-
-      const updatedList = [...dataList, newData];
-      setDataList(updatedList);
-      localStorage.setItem("master_program", JSON.stringify(updatedList));
-      alert("Data berhasil disimpan!");
+        isLocked: true,
+      });
+      ditambahkan.push("program");
     }
-    
-    setModalTipe(null);
-    setEditMasterId(null);
-    setFormData({
-      bidang_id: "BID001",
-      program_id: "",
-      kegiatan_id: "",
-      kode: "",
-      nama: "",
-      indikator: "",
-      targetVol: "",
-      satuan: "",
-      targetAnggaran: ""
-    });
+
+    let kegiatanId = p.kegiatanId;
+    if (!kegiatanId && p.kegiatanBaru && programId) {
+      kegiatanId = `K-${stempel}`;
+      baru.push({
+        id: kegiatanId,
+        parent_id: programId,
+        bidang_id: p.bidang_id,
+        tipe: "kegiatan",
+        kode: p.kegiatanBaru.kode,
+        nama: p.kegiatanBaru.nama,
+        indikator: p.kegiatanBaru.indikator,
+        targetVolume: "0",
+        satuan: "-",
+        targetAnggaran: "0",
+        realisasiAnggaran: "0",
+        isLocked: true,
+      });
+      ditambahkan.push("kegiatan");
+    }
+
+    if (p.subBaru && kegiatanId) {
+      baru.push({
+        id: `S-${stempel}`,
+        parent_id: kegiatanId,
+        bidang_id: p.bidang_id,
+        tipe: "subkegiatan",
+        kode: p.subBaru.kode,
+        nama: p.subBaru.nama,
+        indikator: p.subBaru.indikator,
+        targetVolume: p.subBaru.targetVolume,
+        satuan: p.subBaru.satuan,
+        targetAnggaran: p.subBaru.targetAnggaran,
+        realisasiAnggaran: "0",
+        isLocked: true,
+      });
+      ditambahkan.push("sub kegiatan");
+    }
+
+    if (baru.length === 0) return;
+
+    simpanMaster(hitungUlangTotal([...dataList, ...baru]));
+    alert(`Berhasil menambahkan ${ditambahkan.join(", ")}!`);
+  };
+
+  // Edit satu item (kode, nama, indikator, dan target untuk sub kegiatan)
+  const handleEdit = (id: string, payload: EditPayload) => {
+    const diperbarui = dataList.map(item =>
+      item.id !== id
+        ? item
+        : {
+            ...item,
+            kode: payload.kode,
+            nama: payload.nama,
+            indikator: payload.indikator,
+            ...(item.tipe === "subkegiatan"
+              ? {
+                  targetVolume: payload.targetVolume ?? item.targetVolume,
+                  satuan: payload.satuan ?? item.satuan,
+                  targetAnggaran: payload.targetAnggaran ?? item.targetAnggaran,
+                }
+              : {}),
+          }
+    );
+    simpanMaster(hitungUlangTotal(diperbarui));
+    alert("Data berhasil diperbarui!");
   };
 
   // Hapus Data (Cascading)
@@ -263,8 +248,7 @@ export default function SuperAdminDashboard() {
       const idsToDelete = [id, ...getDescendants(id)];
       const updatedList = dataList.filter(item => !idsToDelete.includes(item.id));
       
-      setDataList(updatedList);
-      localStorage.setItem("master_program", JSON.stringify(updatedList));
+      simpanMaster(hitungUlangTotal(updatedList));
     }
   };
 
@@ -375,25 +359,15 @@ export default function SuperAdminDashboard() {
         {activeTab === "input" && (
           <MasterDataTab 
             dataList={dataList}
-            getNamaBidang={getNamaBidang}
-            onTambahProgram={handleTambahProgram}
-            onTambahKegiatan={handleTambahKegiatan}
-            onTambahSubkegiatan={handleTambahSubkegiatan}
-            onEdit={handleEditMaster}
+            riwayatRealisasi={riwayatRealisasi}
+            onTambah={handleTambah}
+            onEdit={handleEdit}
             onHapus={handleHapus}
+            onIsiDataAwal={handleIsiDataAwal}
           />
         )}
 
-        {activeTab === "rekap" && (
-          <RekapitulasiTab 
-            dataList={dataList}
-            filterBidang={filterBidang}
-            setFilterBidang={setFilterBidang}
-            filterBulan={filterBulan}        // <-- SUDAH DIPERBAIKI
-            setFilterBulan={setFilterBulan}  // <-- SUDAH DIPERBAIKI
-            getRealisasiByPeriode={getRealisasiByPeriode}
-          />
-        )}
+
 
         {activeTab === "periode" && (
           <KunciPeriodeTab 
@@ -426,17 +400,6 @@ export default function SuperAdminDashboard() {
           <LogAktivitasTab logList={logList} />
         )}
       </main>
-
-      {/* MODAL MASTER DATA */}
-      <MasterDataModal 
-        modalTipe={modalTipe}
-        editMasterId={editMasterId}
-        formData={formData}
-        setFormData={setFormData}
-        dataList={dataList}
-        onClose={() => setModalTipe(null)}
-        onSubmit={handleSimpanCepat}
-      />
     </div>
   );
 }

@@ -1,23 +1,25 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { MasterData } from "@/types/lkk";
-import { DAFTAR_BIDANG } from "@/lib/constants";
-import { formatRupiah, hitungPersentase } from "@/lib/utils";
+import { MasterData, RealisasiItem, Urusan } from "@/types/lkk";
+import { DAFTAR_BIDANG, DAFTAR_URUSAN, cocokUrusan, cariUrusanId } from "@/lib/constants";
+import { hitungKinerja } from "@/lib/kinerja";
+import MasterDataModal from "@/components/superadmin/modals/MasterDataModal";
+import type { TambahPayload, EditPayload } from "@/components/superadmin/modals/MasterDataModal";
 
 interface MasterDataTabProps {
   dataList: MasterData[];
-  getNamaBidang: (id: string) => string;
-  onTambahProgram: () => void;
-  onTambahKegiatan: (program: MasterData) => void;
-  onTambahSubkegiatan: (programId: string, kegiatan: MasterData) => void;
-  onEdit: (item: MasterData) => void;
+  riwayatRealisasi: RealisasiItem[];
+  onTambah: (payload: TambahPayload) => void;
+  onEdit: (id: string, payload: EditPayload) => void;
   onHapus: (id: string) => void;
+  // Dipakai sekali bila data masih kosong, untuk mengisi data contoh
+  onIsiDataAwal: (data: MasterData[]) => void;
 }
 
 // DATA DUMMY (SUDAH DIKUNCI isLocked: true)
 const DUMMY_DATA: MasterData[] = [
-  { id: "P1", parent_id: null, bidang_id: "BID001", tipe: "program", kode: "5.03", nama: "PROGRAM PENUNJANG URUSAN PEMERINTAHAN DAERAH KABUPATEN/KOTA", indikator: "Persentase capaian kinerja perangkat daerah", targetVolume: "100", satuan: "%", targetAnggaran: "10733889254", realisasiAnggaran: "8031353103", isLocked: true },
+  { id: "P1", parent_id: null, bidang_id: "BID001", urusan_id: "5.03", tipe: "program", kode: "5.03", nama: "PROGRAM PENUNJANG URUSAN PEMERINTAHAN DAERAH KABUPATEN/KOTA", indikator: "Persentase capaian kinerja perangkat daerah", targetVolume: "100", satuan: "%", targetAnggaran: "10733889254", realisasiAnggaran: "8031353103", isLocked: true },
   { id: "K1", parent_id: "P1", bidang_id: "BID001", tipe: "kegiatan", kode: "5.03.01", nama: "Perencanaan, Penganggaran, dan Evaluasi Kinerja Perangkat Daerah", indikator: "Persentase Perencanaan, Penganggaran, dan Evaluasi Kinerja yang Tertib", targetVolume: "0", satuan: "-", targetAnggaran: "0", realisasiAnggaran: "0", isLocked: true },
   { id: "S1", parent_id: "K1", bidang_id: "BID001", tipe: "subkegiatan", kode: "5.03.01.2.01.0001", nama: "Penyusunan Dokumen Perencanaan Perangkat Daerah", indikator: "Jumlah Dokumen Perencanaan Perangkat Daerah", targetVolume: "2", satuan: "Dokumen", targetAnggaran: "485200000", realisasiAnggaran: "412420000", isLocked: true },
   { id: "S2", parent_id: "K1", bidang_id: "BID001", tipe: "subkegiatan", kode: "5.03.01.2.01.0006", nama: "Koordinasi dan Penyusunan Laporan Capaian Kinerja dan Ikhtisar Realisasi Kinerja SKPD", indikator: "Jumlah Laporan Capaian Kinerja dan Ikhtisar Realisasi Kinerja SKPD", targetVolume: "4", satuan: "Laporan", targetAnggaran: "275000000", realisasiAnggaran: "206250000", isLocked: true },
@@ -29,81 +31,324 @@ const DUMMY_DATA: MasterData[] = [
   { id: "S7", parent_id: "K2", bidang_id: "BID001", tipe: "subkegiatan", kode: "5.03.01.2.02.0003", nama: "Pelaksanaan Penatausahaan dan Pengujian/Verifikasi Keuangan SKPD", indikator: "Jumlah Dokumen Penatausahaan dan Pengujian/Verifikasi Keuangan SKPD", targetVolume: "1", satuan: "Dokumen", targetAnggaran: "0", realisasiAnggaran: "0", isLocked: true },
 ];
 
+// Daftar id indikator yang sudah disimpan ke tabel (tersimpan di browser)
+const KUNCI_TABEL = "master_tabel_terpilih";
+
+// Baris pada tabel: baris urusan (hasil hitungan) atau baris data (program/kegiatan/sub kegiatan)
+type BarisTabel =
+  | { jenis: "urusan"; urusan: Urusan }
+  | { jenis: "item"; item: MasterData };
+
+// ============================================================
+// DROPDOWN HIERARKI (daftar pilihan terbuka di tempat, sesuai desain)
+// ============================================================
+interface Opsi {
+  value: string;
+  judul: string;
+  keterangan?: string;
+}
+
+interface DropdownHierarkiProps {
+  label: string;
+  placeholder: string;
+  opsi: Opsi[];
+  value: string;
+  onChange: (value: string) => void;
+  terbuka: boolean;
+  onToggle: () => void;
+  disabled?: boolean;
+  labelSemua?: string; // bila diisi, ada pilihan "Semua ..." untuk mengosongkan
+}
+
+function IkonChevron({ naik }: { naik?: boolean }) {
+  return (
+    <svg className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${naik ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+    </svg>
+  );
+}
+
+function DropdownHierarki({
+  label,
+  placeholder,
+  opsi,
+  value,
+  onChange,
+  terbuka,
+  onToggle,
+  disabled,
+  labelSemua,
+}: DropdownHierarkiProps) {
+  const terpilih = opsi.find(o => o.value === value);
+  const teksTerpilih = terpilih ? terpilih.judul : value === "" && labelSemua ? labelSemua : "";
+
+  if (!terbuka) {
+    return (
+      <button
+        type="button"
+        onClick={onToggle}
+        disabled={disabled}
+        className="w-full flex items-center justify-between gap-3 text-left border border-slate-200 rounded-lg px-4 py-2.5 bg-white hover:border-slate-300 disabled:bg-slate-50 disabled:cursor-not-allowed transition cursor-pointer"
+      >
+        <span className="min-w-0">
+          <span className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wide">{label}</span>
+          <span className={`block text-sm font-semibold truncate ${teksTerpilih ? "text-slate-800" : "text-slate-400"}`}>
+            {teksTerpilih || placeholder}
+          </span>
+        </span>
+        <IkonChevron />
+      </button>
+    );
+  }
+
+  const barisOpsi = (o: Opsi) => {
+    const aktif = o.value === value;
+    return (
+      <li key={o.value || "__semua__"}>
+        <button
+          type="button"
+          onClick={() => onChange(o.value)}
+          className={`w-full flex items-start gap-2 px-3 py-2.5 rounded-md text-left text-xs transition cursor-pointer ${
+            aktif ? "bg-blue-50 text-[#1D4ED8] font-semibold" : "text-slate-700 hover:bg-slate-50"
+          }`}
+        >
+          <span className="w-4 shrink-0">{aktif ? "✓" : ""}</span>
+          <span className="min-w-0">
+            <span className="block">{o.judul}</span>
+            {o.keterangan && <span className={`block mt-0.5 font-normal ${aktif ? "text-blue-500" : "text-slate-400"}`}>{o.keterangan}</span>}
+          </span>
+        </button>
+      </li>
+    );
+  };
+
+  return (
+    <div className="border border-slate-300 rounded-lg bg-white overflow-hidden shadow-sm">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="w-full flex items-center justify-between px-4 py-3 text-left cursor-pointer"
+      >
+        <span className="text-sm font-semibold text-slate-800">Pilih {label}</span>
+        <IkonChevron naik />
+      </button>
+      <ul className="border-t border-slate-100 max-h-72 overflow-y-auto p-1.5 space-y-0.5">
+        {labelSemua && barisOpsi({ value: "", judul: labelSemua })}
+        {opsi.map(barisOpsi)}
+        {opsi.length === 0 && (
+          <li className="px-3 py-3 text-xs text-slate-400">Belum ada data. Gunakan tombol Tambah untuk menambahkannya.</li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
+// ============================================================
+// HALAMAN MASTER DATA
+// ============================================================
 export default function MasterDataTab({
   dataList,
-  getNamaBidang,
-  onTambahProgram,
-  onTambahKegiatan,
-  onTambahSubkegiatan,
+  riwayatRealisasi,
+  onTambah,
   onEdit,
   onHapus,
+  onIsiDataAwal,
 }: MasterDataTabProps) {
   const currentData = dataList.length > 0 ? dataList : DUMMY_DATA;
 
-  // === TAMBAHKAN INI: Paksa simpan DUMMY_DATA ke localStorage ===
+  // Isi data contoh bila masih kosong (data ikut tersimpan ke penyimpanan)
   useEffect(() => {
-    const existingData = localStorage.getItem("master_program");
-    if (!existingData || JSON.parse(existingData).length === 0) {
-      localStorage.setItem("master_program", JSON.stringify(DUMMY_DATA));
-    }
+    if (dataList.length === 0) onIsiDataAwal(DUMMY_DATA);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // ==============================================================
 
-  const [selectedBidang, setSelectedBidang] = useState("BID001");
+  const [selectedBidang, setSelectedBidang] = useState(DAFTAR_BIDANG[0]?.id ?? "");
+  const [selectedUrusanId, setSelectedUrusanId] = useState("");
   const [selectedProgramId, setSelectedProgramId] = useState("");
   const [selectedKegiatanId, setSelectedKegiatanId] = useState("");
   const [selectedSubkegiatanId, setSelectedSubkegiatanId] = useState("");
+  const [dropdownTerbuka, setDropdownTerbuka] = useState<string | null>(null);
+  const [idTersimpan, setIdTersimpan] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      return JSON.parse(localStorage.getItem(KUNCI_TABEL) || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [pesanSimpan, setPesanSimpan] = useState("");
+  const [modal, setModal] = useState<{ mode: "tambah" | "edit"; item?: MasterData; key: number } | null>(null);
 
-  const programs = currentData.filter(d => d.tipe === "program" && d.bidang_id === selectedBidang);
+  // Pilihan tiap tingkat hanya berisi data milik bidang/urusan/program di atasnya
+  const programs = currentData.filter(
+    d => d.tipe === "program" && d.bidang_id === selectedBidang && cocokUrusan(d, selectedUrusanId)
+  );
   const kegiatans = currentData.filter(d => d.tipe === "kegiatan" && d.parent_id === selectedProgramId);
   const subkegiatans = currentData.filter(d => d.tipe === "subkegiatan" && d.parent_id === selectedKegiatanId);
 
-  const dataTabel = currentData.filter(d => {
+  const programDari = (d: MasterData): MasterData | undefined => {
+    if (d.tipe === "program") return d;
+    const induk = currentData.find(x => x.id === d.parent_id);
+    if (!induk) return undefined;
+    return induk.tipe === "program" ? induk : currentData.find(x => x.id === induk.parent_id);
+  };
+
+  // Indikator yang akan disimpan = semua baris (program, kegiatan, sub kegiatan) sesuai pilihan dropdown
+  const kandidat = currentData.filter(d => {
     if (d.bidang_id !== selectedBidang) return false;
-    if (selectedSubkegiatanId) return d.id === selectedSubkegiatanId;
-    if (selectedKegiatanId) return d.tipe === "subkegiatan" && d.parent_id === selectedKegiatanId;
-    if (selectedProgramId) {
-      if (d.id === selectedProgramId) return true;
-      if (d.tipe === "subkegiatan") {
-        const keg = currentData.find(k => k.id === d.parent_id);
-        return keg?.parent_id === selectedProgramId;
-      }
-      return false;
+    if (selectedUrusanId) {
+      const prog = programDari(d);
+      if (!prog || !cocokUrusan(prog, selectedUrusanId)) return false;
     }
-    return d.tipe === "program" || d.tipe === "subkegiatan";
+    if (selectedSubkegiatanId) return d.id === selectedSubkegiatanId;
+    if (selectedKegiatanId) {
+      return d.id === selectedKegiatanId || (d.tipe === "subkegiatan" && d.parent_id === selectedKegiatanId);
+    }
+    if (selectedProgramId) return programDari(d)?.id === selectedProgramId;
+    return true;
   });
+
+  const urutKode = (a: MasterData, b: MasterData) =>
+    a.kode.localeCompare(b.kode, undefined, { numeric: true, sensitivity: "base" });
+  const kandidatBaru = kandidat.filter(d => !idTersimpan.includes(d.id));
+  const namaBidang = (id: string) => DAFTAR_BIDANG.find(b => b.id === id)?.nama ?? id;
+
+  // Kinerja semua tingkat (sub kegiatan, kegiatan, program, urusan) dihitung dari data & realisasi yang ada
+  const kinerja = hitungKinerja(currentData, (idSub) =>
+    riwayatRealisasi
+      .filter(r => r.target_id === idSub)
+      .reduce((sum, r) => sum + Number(r.volume), 0)
+  );
+
+  // Tabel hanya menampilkan indikator yang sudah disimpan lewat tombol Simpan,
+  // jadi tidak ikut berubah saat memilih dropdown atau menambah data baru.
+  // Induknya (kegiatan dan program) ikut tampil sebagai konteks bila turunannya tersimpan.
+  const idTampil = new Set<string>(idTersimpan);
+  idTersimpan.forEach(id => {
+    let induk = currentData.find(x => x.id === currentData.find(d => d.id === id)?.parent_id);
+    while (induk) {
+      idTampil.add(induk.id);
+      const idInduk: string | null = induk.parent_id;
+      induk = idInduk ? currentData.find(x => x.id === idInduk) : undefined;
+    }
+  });
+
+  // Susun baris: urusan → program → kegiatan → sub kegiatan
+  const baris: BarisTabel[] = [];
+  const programTampil = currentData.filter(d => d.tipe === "program" && idTampil.has(d.id)).sort(urutKode);
+  [...DAFTAR_URUSAN.map(u => u.id), ""].forEach(idUrusan => {
+    const programUrusan = programTampil.filter(p => cariUrusanId(p) === idUrusan);
+    if (programUrusan.length === 0) return;
+    const urusan = DAFTAR_URUSAN.find(u => u.id === idUrusan);
+    if (urusan) baris.push({ jenis: "urusan", urusan });
+    programUrusan.forEach(p => {
+      baris.push({ jenis: "item", item: p });
+      currentData
+        .filter(d => d.tipe === "kegiatan" && d.parent_id === p.id && idTampil.has(d.id))
+        .sort(urutKode)
+        .forEach(k => {
+          baris.push({ jenis: "item", item: k });
+          currentData
+            .filter(d => d.tipe === "subkegiatan" && d.parent_id === k.id && idTampil.has(d.id))
+            .sort(urutKode)
+            .forEach(sk => baris.push({ jenis: "item", item: sk }));
+        });
+    });
+  });
+  const jumlahIndikator = baris.filter(b => b.jenis === "item").length;
+
+  // Nomor urut hierarki (1, 1.1, 1.1.1) dihitung dari seluruh data, jadi tidak berubah walau hanya sebagian yang tampil
+  const nomorItem: Record<string, string> = {};
+  [...DAFTAR_URUSAN.map(u => u.id), ""].forEach(idUrusan => {
+    currentData
+      .filter(d => d.tipe === "program" && cariUrusanId(d) === idUrusan)
+      .sort(urutKode)
+      .forEach((p, i) => {
+        const noP = String(i + 1);
+        nomorItem[p.id] = noP;
+        currentData
+          .filter(d => d.tipe === "kegiatan" && d.parent_id === p.id)
+          .sort(urutKode)
+          .forEach((k, j) => {
+            const noK = `${noP}.${j + 1}`;
+            nomorItem[k.id] = noK;
+            currentData
+              .filter(d => d.tipe === "subkegiatan" && d.parent_id === k.id)
+              .sort(urutKode)
+              .forEach((sk, m) => {
+                nomorItem[sk.id] = `${noK}.${m + 1}`;
+              });
+          });
+      });
+  });
+
+  const simpanDaftar = (ids: string[]) => {
+    setIdTersimpan(ids);
+    localStorage.setItem(KUNCI_TABEL, JSON.stringify(ids));
+  };
+
+  const simpanKeTabel = () => {
+    if (kandidatBaru.length === 0) return;
+    simpanDaftar([...idTersimpan, ...kandidatBaru.map(d => d.id)]);
+    setPesanSimpan(`✓ ${kandidatBaru.length} indikator disimpan ke tabel.`);
+  };
+
+  // Mengeluarkan satu baris dari tabel (beserta turunannya)
+  const turunanDari = (id: string): string[] => {
+    const anak = currentData.filter(d => d.parent_id === id).map(d => d.id);
+    return anak.flatMap(a => [a, ...turunanDari(a)]);
+  };
+  const lepasDariTabel = (id: string) => {
+    const dibuang = new Set([id, ...turunanDari(id)]);
+    simpanDaftar(idTersimpan.filter(x => !dibuang.has(x)));
+  };
 
   const formatAngka = (val: string | number) => {
     const num = Number(val || 0);
     return new Intl.NumberFormat("id-ID").format(num);
   };
 
+  // Angka desimal gaya Indonesia, mis. 79,40
+  const desimal = (v: number) =>
+    v.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const toggle = (kunci: string) => setDropdownTerbuka(prev => (prev === kunci ? null : kunci));
+
+  // ---- Opsi untuk tiap dropdown ----
+  const opsiBidang: Opsi[] = DAFTAR_BIDANG.map(b => ({ value: b.id, judul: b.nama }));
+  const opsiUrusan: Opsi[] = DAFTAR_URUSAN.map(u => ({ value: u.id, judul: `${u.id} - ${u.nama}` }));
+  const opsiProgram: Opsi[] = programs.map(p => ({ value: p.id, judul: `${p.kode} - ${p.nama}`, keterangan: p.indikator }));
+  const opsiKegiatan: Opsi[] = kegiatans.map(k => ({ value: k.id, judul: `${k.kode} - ${k.nama}`, keterangan: k.indikator }));
+  const opsiSub: Opsi[] = subkegiatans.map(s => ({ value: s.id, judul: `${s.kode} - ${s.nama}`, keterangan: s.indikator }));
+
+  // ---- Nilai awal popup Tambah mengikuti pilihan yang sedang aktif ----
+  const programAktif = currentData.find(p => p.id === selectedProgramId);
+  const urusanDefault = selectedUrusanId || (programAktif ? cariUrusanId(programAktif) : "");
+  const defaults = {
+    bidang_id: selectedBidang,
+    urusan_id: urusanDefault,
+    programId: urusanDefault ? selectedProgramId : "",
+    kegiatanId: urusanDefault ? selectedKegiatanId : "",
+  };
+
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-20 text-slate-800">
-      
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-6 max-w-[1600px] mx-auto pb-20 text-slate-800">
+
+      {/* HEADER HALAMAN */}
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-            Daftar Rincian Belanja & Kegiatan
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Pilih hierarki urusan hingga sub kegiatan untuk menyaring data anggaran.
+          <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+            Perencanaan / Program & Indikator
+          </p>
+          <h2 className="text-2xl font-bold text-slate-900 tracking-tight mt-1">Program & indikator</h2>
+          <p className="text-xs text-slate-500 mt-1">
+            Kelola urusan, program, kegiatan, dan sub kegiatan dalam satu hierarki.
           </p>
         </div>
         <button
           type="button"
-          onClick={() => {
-            if (selectedKegiatanId) {
-              const keg = currentData.find(k => k.id === selectedKegiatanId);
-              if (keg) onTambahSubkegiatan(selectedProgramId, keg);
-            } else if (selectedProgramId) {
-              const prog = currentData.find(p => p.id === selectedProgramId);
-              if (prog) onTambahKegiatan(prog);
-            } else {
-              onTambahProgram();
-            }
-          }}
-          className="inline-flex items-center justify-center gap-2 bg-[#1D58D8] hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm transition cursor-pointer"
+          onClick={() => setModal({ mode: "tambah", key: Date.now() })}
+          className="inline-flex items-center justify-center gap-2 bg-[#1D4ED8] hover:bg-[#2563EB] text-white text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm transition cursor-pointer"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -112,78 +357,122 @@ export default function MasterDataTab({
         </button>
       </div>
 
-      <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-        <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-100 space-y-4">
-          
-          <div>
-            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">URUSAN</label>
-            <select
-              value={selectedBidang}
-              onChange={(e) => {
-                setSelectedBidang(e.target.value);
-                setSelectedProgramId("");
-                setSelectedKegiatanId("");
-                setSelectedSubkegiatanId("");
-              }}
-              className="w-full appearance-none bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 pr-10 text-sm font-medium text-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition"
-            >
-              {DAFTAR_BIDANG.map((b) => (
-                <option key={b.id} value={b.id}>{b.id} - {b.nama}</option>
-              ))}
-            </select>
-          </div>
+      {/* HIERARKI PERENCANAAN */}
+      <div className="bg-white p-6 rounded-xl border border-slate-200/80 shadow-xs">
+        <h3 className="text-base font-bold text-slate-900">Hierarki perencanaan</h3>
+        <p className="text-xs text-slate-500 mt-0.5 pb-4 border-b border-slate-100">
+          Pilih dari tingkat urusan hingga sub kegiatan.
+        </p>
 
-          <div>
-            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">PROGRAM</label>
-            <select
-              value={selectedProgramId}
-              onChange={(e) => {
-                setSelectedProgramId(e.target.value);
-                setSelectedKegiatanId("");
-                setSelectedSubkegiatanId("");
-              }}
-              className="w-full appearance-none bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 pr-10 text-sm font-medium text-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition"
-            >
-              <option value="">Semua Program</option>
-              {programs.map((p) => (
-                <option key={p.id} value={p.id}>{p.kode} - {p.nama}</option>
-              ))}
-            </select>
-          </div>
+        <div className="space-y-3 mt-4">
+          <DropdownHierarki
+            label="Bidang"
+            placeholder="Pilih bidang"
+            opsi={opsiBidang}
+            value={selectedBidang}
+            terbuka={dropdownTerbuka === "bidang"}
+            onToggle={() => toggle("bidang")}
+            onChange={(v) => {
+              setSelectedBidang(v);
+              setSelectedProgramId("");
+              setSelectedKegiatanId("");
+              setSelectedSubkegiatanId("");
+              setDropdownTerbuka(null);
+              setPesanSimpan("");
+            }}
+          />
 
-          <div>
-            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">KEGIATAN</label>
-            <select
-              value={selectedKegiatanId}
-              onChange={(e) => {
-                setSelectedKegiatanId(e.target.value);
-                setSelectedSubkegiatanId("");
-              }}
-              disabled={!selectedProgramId}
-              className="w-full appearance-none bg-white disabled:bg-slate-100/70 disabled:text-slate-400 border border-slate-200 rounded-lg px-3.5 py-2.5 pr-10 text-sm font-medium text-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition"
-            >
-              <option value="">Semua Kegiatan</option>
-              {kegiatans.map((k) => (
-                <option key={k.id} value={k.id}>{k.kode} - {k.nama}</option>
-              ))}
-            </select>
-          </div>
+          <DropdownHierarki
+            label="Urusan"
+            placeholder="Pilih urusan"
+            opsi={opsiUrusan}
+            value={selectedUrusanId}
+            labelSemua="Semua Urusan"
+            terbuka={dropdownTerbuka === "urusan"}
+            onToggle={() => toggle("urusan")}
+            onChange={(v) => {
+              setSelectedUrusanId(v);
+              setSelectedProgramId("");
+              setSelectedKegiatanId("");
+              setSelectedSubkegiatanId("");
+              setDropdownTerbuka(null);
+              setPesanSimpan("");
+            }}
+          />
 
-          <div>
-            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">SUB KEGIATAN</label>
-            <select
-              value={selectedSubkegiatanId}
-              onChange={(e) => setSelectedSubkegiatanId(e.target.value)}
-              disabled={!selectedKegiatanId}
-              className="w-full appearance-none bg-white disabled:bg-slate-100/70 disabled:text-slate-400 border border-slate-200 rounded-lg px-3.5 py-2.5 pr-10 text-sm font-medium text-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition"
-            >
-              <option value="">Semua Sub Kegiatan</option>
-              {subkegiatans.map((s) => (
-                <option key={s.id} value={s.id}>{s.kode} - {s.nama}</option>
-              ))}
-            </select>
-          </div>
+          <DropdownHierarki
+            label="Program"
+            placeholder="Pilih program"
+            opsi={opsiProgram}
+            value={selectedProgramId}
+            labelSemua="Semua Program"
+            terbuka={dropdownTerbuka === "program"}
+            onToggle={() => toggle("program")}
+            onChange={(v) => {
+              setSelectedProgramId(v);
+              setSelectedKegiatanId("");
+              setSelectedSubkegiatanId("");
+              setDropdownTerbuka(null);
+              setPesanSimpan("");
+            }}
+          />
 
+          <DropdownHierarki
+            label="Kegiatan"
+            placeholder="Pilih kegiatan"
+            opsi={opsiKegiatan}
+            value={selectedKegiatanId}
+            labelSemua="Semua Kegiatan"
+            disabled={!selectedProgramId}
+            terbuka={dropdownTerbuka === "kegiatan"}
+            onToggle={() => toggle("kegiatan")}
+            onChange={(v) => {
+              setSelectedKegiatanId(v);
+              setSelectedSubkegiatanId("");
+              setDropdownTerbuka(null);
+              setPesanSimpan("");
+            }}
+          />
+
+          <DropdownHierarki
+            label="Sub Kegiatan"
+            placeholder="Pilih sub kegiatan"
+            opsi={opsiSub}
+            value={selectedSubkegiatanId}
+            labelSemua="Semua Sub Kegiatan"
+            disabled={!selectedKegiatanId}
+            terbuka={dropdownTerbuka === "sub"}
+            onToggle={() => toggle("sub")}
+            onChange={(v) => {
+              setSelectedSubkegiatanId(v);
+              setDropdownTerbuka(null);
+              setPesanSimpan("");
+            }}
+          />
+        </div>
+
+        {/* Simpan pilihan ke tabel */}
+        <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className={`text-xs ${pesanSimpan ? "text-emerald-600 font-semibold" : "text-slate-500"}`}>
+            {pesanSimpan ||
+              (kandidatBaru.length > 0
+                ? `${kandidatBaru.length} indikator siap disimpan ke tabel.`
+                : kandidat.length > 0
+                  ? "Semua indikator pada pilihan ini sudah ada di tabel."
+                  : "Pilih bidang hingga sub kegiatan, lalu simpan ke tabel.")}
+          </p>
+          <button
+            type="button"
+            onClick={simpanKeTabel}
+            disabled={kandidatBaru.length === 0}
+            className={`px-6 py-2.5 rounded-lg text-sm font-semibold text-white shadow-sm transition ${
+              kandidatBaru.length > 0
+                ? "bg-[#1D4ED8] hover:bg-[#2563EB] cursor-pointer"
+                : "bg-gray-400 cursor-not-allowed"
+            }`}
+          >
+            Simpan{kandidatBaru.length > 0 ? ` (${kandidatBaru.length})` : ""}
+          </button>
         </div>
       </div>
 
@@ -193,72 +482,132 @@ export default function MasterDataTab({
           <div className="flex items-center gap-3">
             <h3 className="text-sm font-bold text-slate-800">Evaluasi Kinerja dan Realisasi Anggaran SKPD</h3>
             <span className="text-[11px] font-semibold text-blue-600 bg-blue-50 border border-blue-100 px-2.5 py-0.5 rounded-md">
-              {dataTabel.length} Indikator
+              {jumlahIndikator} Indikator
             </span>
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left border-collapse">
+        <div className="overflow-x-auto p-4">
+          <table className="w-full min-w-[1250px] text-[11px] border-collapse border border-black">
             <thead>
-              <tr className="bg-slate-100/80 text-slate-600 border-b border-slate-200">
-                <th rowSpan={2} className="py-3 px-5 font-bold align-middle min-w-[260px]">Indikator / Tolok Ukur Kinerja</th>
-                <th colSpan={2} className="py-2 px-3 font-bold text-center border-b border-slate-200/80">Target Kinerja</th>
-                <th colSpan={2} className="py-2 px-3 font-bold text-center border-b border-slate-200/80">Realisasi Kinerja</th>
-                <th rowSpan={2} className="py-3 px-3 font-bold text-center align-middle">Satuan</th>
-                <th colSpan={2} className="py-2 px-3 font-bold text-center border-b border-slate-200/80">Capaian Kinerja (%)</th>
-                <th rowSpan={2} className="py-3 px-4 font-bold text-center align-middle">Aksi</th>
+              {/* HEADER (Biru Muda) */}
+              <tr className="bg-[#B7DEE8] text-black">
+                <th rowSpan={2} className="border border-black p-1.5 align-middle w-[130px]">KODE PROGRAM, KEGIATAN & SUB KEGIATAN</th>
+                <th rowSpan={2} className="border border-black p-1.5 align-middle min-w-[220px]">NAMA PROGRAM, KEGIATAN & SUB KEGIATAN</th>
+                <th rowSpan={2} className="border border-black p-1.5 align-middle min-w-[220px]">INDIKATOR/TOLOK UKUR KINERJA</th>
+                <th colSpan={2} className="border border-black p-1.5">TARGET KINERJA</th>
+                <th colSpan={2} className="border border-black p-1.5">REALISASI KINERJA</th>
+                <th rowSpan={2} className="border border-black p-1.5 align-middle">SATUAN</th>
+                <th colSpan={2} className="border border-black p-1.5">CAPAIAN KINERJA (%)</th>
+                <th rowSpan={2} className="border border-black p-1.5 align-middle">KETERANGAN/ RATA-RATA CAPAIAN KINERJA (%)</th>
+                <th rowSpan={3} className="border border-black p-1.5 align-middle w-[96px]">AKSI</th>
               </tr>
-              <tr className="bg-slate-50/90 text-slate-500 border-b border-slate-200 text-[11px]">
-                <th className="py-2.5 px-3 font-semibold text-right">Anggaran (Rp)</th>
-                <th className="py-2.5 px-3 font-semibold text-center">Target Volume</th>
-                <th className="py-2.5 px-3 font-semibold text-right">Anggaran (Rp)</th>
-                <th className="py-2.5 px-3 font-semibold text-center">Realisasi Volume</th>
-                <th className="py-2.5 px-3 font-semibold text-center text-blue-600">Keuangan</th>
-                <th className="py-2.5 px-3 font-semibold text-center text-blue-600">Fisik / Output</th>
+              <tr className="bg-[#B7DEE8] text-black">
+                <th className="border border-black p-1.5">ANGGARAN (Rp)</th>
+                <th className="border border-black p-1.5">KOEFISIEN/ VOLUME</th>
+                <th className="border border-black p-1.5">ANGGARAN (Rp)</th>
+                <th className="border border-black p-1.5">KOEFISIEN/ VOLUME</th>
+                <th className="border border-black p-1.5">ANGGARAN/ KEUANGAN</th>
+                <th className="border border-black p-1.5">OUTCOME/ OUTPUT</th>
+              </tr>
+              {/* NOMOR KOLOM (Kuning Terang) */}
+              <tr className="bg-[#FFFF00] font-bold text-center text-black">
+                {["(1)", "(2)", "(3)", "(4)", "(5)", "(6)", "(7)", "(8)", "(9)", "(10)", "(11)"].map(n => (
+                  <td key={n} className="border border-black p-0.5">{n}</td>
+                ))}
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-slate-100">
-              {dataTabel.length === 0 ? (
+            <tbody>
+              {baris.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-10 text-center text-slate-400 text-sm">Tidak ada indikator yang sesuai.</td>
+                  <td colSpan={12} className="border border-black py-10 text-center text-slate-400 text-sm">
+                    Belum ada indikator di tabel. Pilih dari hierarki di atas lalu klik Simpan.
+                  </td>
                 </tr>
               ) : (
-                dataTabel.map((item) => {
+                baris.map((b) => {
+                  // ---------- BARIS URUSAN (total seluruh program pada urusan, tidak bisa diedit) ----------
+                  if (b.jenis === "urusan") {
+                    const k = kinerja.perUrusan[b.urusan.id];
+                    return (
+                      <tr key={`urusan-${b.urusan.id}`} className="bg-white font-bold align-top">
+                        <td className="border border-black p-1.5 text-left">{b.urusan.id}</td>
+                        <td className="border border-black p-1.5 text-left">{b.urusan.nama.toUpperCase()}</td>
+                        <td className="border border-black p-1.5"></td>
+                        <td className="border border-black p-1.5 text-right tabular-nums">{formatAngka(k.targetAnggaran)}</td>
+                        <td className="border border-black p-1.5"></td>
+                        <td className="border border-black p-1.5 text-right tabular-nums">{formatAngka(k.realisasiAnggaran)}</td>
+                        <td className="border border-black p-1.5"></td>
+                        <td className="border border-black p-1.5"></td>
+                        <td className="border border-black p-1.5 text-center tabular-nums">{desimal(k.persenKeuangan)}</td>
+                        <td className="border border-black p-1.5 text-center tabular-nums">{desimal(k.persenOutput)}</td>
+                        <td className="border border-black p-1.5 text-center tabular-nums">{desimal((k.persenKeuangan + k.persenOutput) / 2)}</td>
+                        <td className="border border-black p-1.5"></td>
+                      </tr>
+                    );
+                  }
+
+                  // ---------- BARIS PROGRAM / KEGIATAN / SUB KEGIATAN ----------
+                  const item = b.item;
+                  const k = kinerja.perItem[item.id];
                   const isProgram = item.tipe === "program";
-                  const realisasiAnggaran = Number(item.realisasiAnggaran || 0);
-                  const targetAnggaran = Number(item.targetAnggaran || 0);
-                  const targetVol = Number(item.targetVolume || 0);
-                  const realisasiVol = isProgram ? 79.4 : targetVol;
-                  const persenKeu = hitungPersentase(realisasiAnggaran, targetAnggaran);
-                  const persenFisik = hitungPersentase(realisasiVol, targetVol);
+                  const isKegiatan = item.tipe === "kegiatan";
+                  const isInduk = isProgram || isKegiatan;
+                  const warnaBaris = isProgram ? "bg-[#F79646] font-bold" : isKegiatan ? "bg-[#FDE9D9] font-semibold" : "bg-white";
+                  const indent = isProgram ? "" : isKegiatan ? "pl-3" : "pl-6";
+                  const volumeRealisasi =
+                    k.realisasiVolume === null
+                      ? ""
+                      : isInduk || !Number.isInteger(k.realisasiVolume)
+                        ? desimal(k.realisasiVolume)
+                        : String(k.realisasiVolume);
 
                   return (
-                    <tr key={item.id} className={`transition-colors hover:bg-slate-50/90 ${isProgram ? "bg-slate-50/50" : "bg-white"}`}>
-                      <td className="py-3.5 px-5 align-middle">
-                        <p className="font-bold text-slate-800 leading-snug">{item.indikator}</p>
-                        <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">{isProgram ? `Program ${item.nama}` : `Sub Kegiatan ${item.nama}`}</p>
+                    <tr key={item.id} className={`${warnaBaris} align-top`}>
+                      <td className="border border-black p-1.5 text-left whitespace-nowrap">{item.kode}</td>
+                      <td className="border border-black p-1.5 text-left">
+                        <div className={`flex gap-2 ${indent}`}>
+                          <span className="shrink-0 min-w-[2rem]">{nomorItem[item.id]}</span>
+                          <span>
+                            {item.nama}
+                            <span className="block text-[10px] font-normal opacity-60">{namaBidang(item.bidang_id)}</span>
+                          </span>
+                        </div>
                       </td>
-                      <td className={`py-3.5 px-3 text-right tabular-nums whitespace-nowrap ${isProgram ? "font-bold text-slate-800" : "text-slate-600"}`}>{formatAngka(targetAnggaran)}</td>
-                      <td className="py-3.5 px-3 text-center tabular-nums text-slate-600">{targetVol}</td>
-                      <td className={`py-3.5 px-3 text-right tabular-nums whitespace-nowrap ${isProgram ? "font-bold text-slate-800" : "text-slate-600"}`}>{formatAngka(realisasiAnggaran)}</td>
-                      <td className="py-3.5 px-3 text-center tabular-nums text-slate-600">{isProgram ? realisasiVol.toFixed(2) : realisasiVol}</td>
-                      <td className="py-3.5 px-3 text-center">
-                        <span className="inline-block px-2.5 py-0.5 text-[11px] font-medium text-slate-600 bg-white border border-slate-200 rounded-md">{item.satuan}</span>
-                      </td>
-                      <td className="py-3.5 px-3 text-center tabular-nums font-bold text-slate-700">{Number(persenKeu).toFixed(2)}%</td>
-                      <td className={`py-3.5 px-3 text-center tabular-nums font-bold ${isProgram ? "text-blue-600" : "text-slate-700"}`}>{Number(persenFisik).toFixed(2)}%</td>
-                      <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                        <div className="inline-flex items-center justify-center gap-1">
-                          <button type="button" onClick={() => onEdit(item)} className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition cursor-pointer">
-                            {isProgram ? (
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                            ) : (
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" /></svg>
-                            )}
+                      <td className="border border-black p-1.5 text-left">{item.indikator}</td>
+                      <td className="border border-black p-1.5 text-right tabular-nums whitespace-nowrap">{formatAngka(k.targetAnggaran)}</td>
+                      <td className="border border-black p-1.5 text-center tabular-nums">{isInduk ? desimal(100) : k.targetVolume}</td>
+                      <td className="border border-black p-1.5 text-right tabular-nums whitespace-nowrap">{formatAngka(k.realisasiAnggaran)}</td>
+                      <td className="border border-black p-1.5 text-center tabular-nums">{volumeRealisasi}</td>
+                      <td className="border border-black p-1.5 text-center">{k.satuan}</td>
+                      <td className="border border-black p-1.5 text-center tabular-nums">{desimal(k.persenKeuangan)}</td>
+                      <td className="border border-black p-1.5 text-center tabular-nums">{desimal(k.persenOutput)}</td>
+                      <td className="border border-black p-1.5 text-center tabular-nums">{desimal((k.persenKeuangan + k.persenOutput) / 2)}</td>
+                      <td className="border border-black p-1 text-center whitespace-nowrap bg-white font-normal">
+                        <div className="inline-flex items-center justify-center gap-0.5">
+                          <button
+                            type="button"
+                            onClick={() => setModal({ mode: "edit", item, key: Date.now() })}
+                            title={`Edit ${isProgram ? "program" : isKegiatan ? "kegiatan" : "sub kegiatan"}`}
+                            className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-md transition cursor-pointer"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" /></svg>
                           </button>
-                          <button type="button" onClick={() => onHapus(item.id)} className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition cursor-pointer">
+                          <button
+                            type="button"
+                            onClick={() => lepasDariTabel(item.id)}
+                            title="Keluarkan dari tabel (beserta turunannya, data master tetap ada)"
+                            className="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-md transition cursor-pointer"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onHapus(item.id)}
+                            title="Hapus data permanen"
+                            className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-md transition cursor-pointer"
+                          >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
                           </button>
                         </div>
@@ -271,16 +620,20 @@ export default function MasterDataTab({
           </table>
         </div>
       </div>
-    </div>
-  );
-}
 
-function ChevronDownIcon() {
-  return (
-    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
-      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-      </svg>
+      {/* POPUP TAMBAH / EDIT */}
+      {modal && (
+        <MasterDataModal
+          key={modal.key}
+          mode={modal.mode}
+          dataList={currentData}
+          editItem={modal.item}
+          defaults={defaults}
+          onClose={() => setModal(null)}
+          onSimpanTambah={onTambah}
+          onSimpanEdit={onEdit}
+        />
+      )}
     </div>
   );
 }

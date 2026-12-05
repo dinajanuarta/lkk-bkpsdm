@@ -4,6 +4,8 @@ export interface MasterData {
   id: string;
   parent_id: string | null;
   bidang_id: string;
+  // Urusan hanya diisi pada program (kegiatan & sub kegiatan mengikuti programnya)
+  urusan_id?: string;
   tipe: MasterDataTipe;
   kode: string;
   nama: string;
@@ -19,6 +21,11 @@ export interface MasterData {
 }
 
 export interface Bidang {
+  id: string;
+  nama: string;
+}
+
+export interface Urusan {
   id: string;
   nama: string;
 }
