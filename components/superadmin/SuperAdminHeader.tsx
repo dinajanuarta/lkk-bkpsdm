@@ -25,6 +25,8 @@ export default function SuperAdminHeader({
         return "Log Aktivitas";
       case "manajemen":
         return "Manajemen Akun";
+      case "profil":
+        return "Profil Saya";
       default:
         return tab;
     }

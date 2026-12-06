@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { AdminAccount } from "@/types/lkk";
 
 export default function GantiPasswordPage() {
   const router = useRouter();
@@ -35,8 +36,8 @@ export default function GantiPasswordPage() {
 
     const savedAdmins = localStorage.getItem("admin_list");
     if (savedAdmins) {
-      const admins = JSON.parse(savedAdmins);
-      const updatedAdmins = admins.map((adm: any) => 
+      const admins: AdminAccount[] = JSON.parse(savedAdmins);
+      const updatedAdmins = admins.map((adm) => 
         (adm.email === email || adm.username === email) 
           ? { ...adm, password: newPassword, wajibGantiPassword: false } 
           : adm

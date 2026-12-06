@@ -56,7 +56,7 @@ export default function BerandaTab({
     .filter(b => filterBidang === "" || b.id === filterBidang)
     .map(bidang => {
       const rows = dataList
-        .filter(d => d.tipe === "subkegiatan" && d.bidang_id === bidang.id)
+        .filter(d => (d.tipe === "subkegiatan" || d.tipe === "indikator") && d.bidang_id === bidang.id)
         .sort(sortByKode)
         .map(target => ({ target, ...hitungRealisasi(target.id) }));
 

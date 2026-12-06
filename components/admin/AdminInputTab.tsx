@@ -9,6 +9,7 @@ import { hitungPersentase } from "@/lib/utils";
 type CatatanBulananMap = Record<string, { permasalahan: string; upaya: string }>;
 
 interface AdminInputTabProps {
+  namaBidang: string;
   daftarTarget: MasterData[];
   riwayat: RealisasiItem[];
   isBulanLocked: (namaBulan: string) => boolean;
@@ -20,6 +21,7 @@ interface AdminInputTabProps {
 }
 
 export default function AdminInputTab({
+  namaBidang,
   daftarTarget,
   riwayat,
   isBulanLocked,
@@ -67,7 +69,7 @@ export default function AdminInputTab({
       {/* HEADER JUDUL TABEL */}
       <div className="mb-4">
         <h2 className="text-lg font-bold text-[#1D4ED8] uppercase tracking-wide">
-          4. BIDANG PENGEMBANGAN KOMPETENSI APARATUR
+          BIDANG {namaBidang}
         </h2>
         <p className="text-xs text-gray-500 mt-1">
           Klik sel bulan untuk mengisi realisasi. Catatan evaluasi kinerja diisi per bulan di bagian bawah tabel.

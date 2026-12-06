@@ -1,7 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { AdminAccount } from "@/types/lkk";
+import {
+  getAdminList,
+  getSuperAdminPassword,
+  getSuperAdminProfile,
+  setCurrentUser,
+} from "@/lib/auth";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -13,26 +20,55 @@ export default function LoginPage() {
     e.preventDefault();
     setError("");
 
-    // Ambil daftar admin dari localStorage
-    const savedAdmins = localStorage.getItem("admin_list");
-    const adminList = savedAdmins ? JSON.parse(savedAdmins) : [];
+    const emailNormalized = email.trim().toLowerCase();
+    const superAdmin = getSuperAdminProfile();
+    const superAdminPass = getSuperAdminPassword();
 
-    // Cek apakah ada akun dengan email & password yang cocok
+    // Cek login Super Admin (tetap mendukung email default & email profil yang diperbarui)
+    const isSuperAdminMatch =
+      (emailNormalized === "superadmin@gmail.com" ||
+        emailNormalized === superAdmin.email.toLowerCase() ||
+        emailNormalized === superAdmin.username.toLowerCase()) &&
+      password === superAdminPass;
+
+    if (isSuperAdminMatch) {
+      setCurrentUser(superAdmin);
+      router.push("/superadmin/dashboard");
+      return;
+    }
+
+    // Ambil daftar admin dari localStorage
+    const adminList: AdminAccount[] = getAdminList();
+
+    // Cek apakah ada akun dengan email/username & password yang cocok
     const foundAdmin = adminList.find(
-      (adm: any) => (adm.email === email || adm.username === email) && adm.password === password
+      (adm) =>
+        ((adm.email || "").toLowerCase() === emailNormalized ||
+          adm.username.toLowerCase() === emailNormalized) &&
+        adm.password === password
     );
 
-    if (email === "superadmin@gmail.com" && password === "admin123") {
-      // Login sebagai Super Admin
-      router.push("/superadmin/dashboard"); 
-    } else if (foundAdmin) {
-      // Login sebagai Admin Bidang
+    if (foundAdmin) {
+      if (foundAdmin.isActive === false) {
+        setError("Akun Anda telah dinonaktifkan. Hubungi Super Admin.");
+        return;
+      }
+
       if (foundAdmin.wajibGantiPassword) {
-        // Jika wajib ganti password, arahkan ke halaman ganti password
-        localStorage.setItem("temp_user_email", foundAdmin.email);
+        localStorage.setItem("temp_user_email", foundAdmin.email || foundAdmin.username);
         router.push("/ganti-password");
       } else {
-        // Jika sudah ganti password, arahkan ke halaman admin
+        setCurrentUser({
+          id: foundAdmin.id,
+          nama: foundAdmin.nama || foundAdmin.username,
+          username: foundAdmin.username,
+          email: foundAdmin.email || foundAdmin.username,
+          nip: foundAdmin.nip,
+          role: "Admin Bidang",
+          bidang_id: foundAdmin.bidang_id || "BID001",
+          avatar: foundAdmin.avatar || "",
+          isActive: true,
+        });
         router.push("/admin/input");
       }
     } else {

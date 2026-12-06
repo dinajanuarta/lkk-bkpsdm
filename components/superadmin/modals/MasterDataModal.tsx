@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MasterData } from "@/types/lkk";
+import { MasterData, MasterDataKategori } from "@/types/lkk";
 import { DAFTAR_BIDANG, DAFTAR_URUSAN, cocokUrusan } from "@/lib/constants";
 
 // ---------- Tipe data yang dikirim ke halaman ----------
@@ -17,6 +17,15 @@ export interface SubBaru extends ItemBaru {
   targetAnggaran: string;
 }
 
+export interface IndikatorBaru {
+  subkegiatanId: string;
+  kode: string;
+  indikator: string;
+  targetVolume: string;
+  satuan: string;
+  targetAnggaran: string;
+}
+
 export interface TambahPayload {
   bidang_id: string;
   urusan_id: string;
@@ -25,6 +34,7 @@ export interface TambahPayload {
   kegiatanId: string | null;
   kegiatanBaru: ItemBaru | null;
   subBaru: SubBaru | null;
+  indikatorBaru?: IndikatorBaru | null;
 }
 
 export interface EditPayload {
@@ -38,9 +48,16 @@ export interface EditPayload {
 
 interface MasterDataModalProps {
   mode: "tambah" | "edit";
+  tambahTipe?: MasterDataKategori;
   dataList: MasterData[];
   editItem?: MasterData | null;
-  defaults?: { bidang_id: string; urusan_id: string; programId: string; kegiatanId: string };
+  defaults?: {
+    bidang_id: string;
+    urusan_id: string;
+    programId: string;
+    kegiatanId: string;
+    subkegiatanId?: string;
+  };
   onClose: () => void;
   onSimpanTambah: (payload: TambahPayload) => void;
   onSimpanEdit: (id: string, payload: EditPayload) => void;
@@ -57,16 +74,12 @@ const NAMA_TIPE: Record<string, string> = {
   program: "Program",
   kegiatan: "Kegiatan",
   subkegiatan: "Sub Kegiatan",
+  indikator: "Indikator",
 };
 
 // ============================================================
 // MENGURAI SATU BARIS "kode - nama - indikator"
 // ============================================================
-// Pemisah antar bagian adalah " - " (spasi, strip, spasi).
-// 1. Bagian pertama = kode (angka dan titik).
-// 2. Bagian terakhir = indikator, bagian di antaranya = nama.
-// 3. Bila hanya ada satu pemisah (nama dan indikator menyatu), indikator dicari mulai
-//    dari kata "Jumlah" atau "Persentase" pertama setelah nama.
 const uraiBaris = (teks: string): { hasil?: ItemBaru; error?: string } => {
   const bersih = teks.trim().replace(/\s+/g, " ");
   if (!bersih) return { error: "Wajib diisi." };
@@ -118,6 +131,7 @@ function Pesan({ teks }: { teks?: string }) {
 
 export default function MasterDataModal({
   mode,
+  tambahTipe,
   dataList,
   editItem,
   defaults,
@@ -126,17 +140,34 @@ export default function MasterDataModal({
   onSimpanEdit,
 }: MasterDataModalProps) {
   const isEdit = mode === "edit" && !!editItem;
+  const isTambahIndikator = mode === "tambah" && tambahTipe === "indikator";
   const [errors, setErrors] = useState<Errors>({});
 
   // ---------- State mode TAMBAH ----------
   const [bidangId, setBidangId] = useState(defaults?.bidang_id ?? "");
   const [urusanId, setUrusanId] = useState(defaults?.urusan_id ?? "");
-  const [programPilih, setProgramPilih] = useState(defaults?.programId ?? "");
-  const [kegiatanPilih, setKegiatanPilih] = useState(defaults?.kegiatanId ?? "");
+  const [programPilih, setProgramPilih] = useState(
+    tambahTipe === "program" ? BARU : (defaults?.programId ?? "")
+  );
+  const [kegiatanPilih, setKegiatanPilih] = useState(
+    tambahTipe === "kegiatan" ? BARU : (defaults?.kegiatanId ?? "")
+  );
   const [programTeks, setProgramTeks] = useState("");
   const [kegiatanTeks, setKegiatanTeks] = useState("");
   const [subTeks, setSubTeks] = useState("");
   const [subTarget, setSubTarget] = useState({ targetVolume: "", satuan: "", targetAnggaran: "" });
+
+  // ---------- State mode TAMBAH INDIKATOR ----------
+  const subInduk = defaults?.subkegiatanId
+    ? dataList.find((d) => d.id === defaults.subkegiatanId)
+    : undefined;
+  const [indikatorForm, setIndikatorForm] = useState({
+    kode: subInduk ? `${subInduk.kode}` : "",
+    indikator: "",
+    targetVolume: "",
+    satuan: "",
+    targetAnggaran: "0",
+  });
 
   // ---------- State mode EDIT ----------
   const [formEdit, setFormEdit] = useState<EditPayload>({
@@ -148,15 +179,15 @@ export default function MasterDataModal({
     targetAnggaran: editItem?.targetAnggaran ?? "",
   });
 
-  // ---------- Turunan data untuk pilihan dropdown ----------
+  // ---------- Turunan data untuk pilihan dropdown (hanya data aktif, program bisa lintas bidang) ----------
   const programList = dataList.filter(
-    d => d.tipe === "program" && d.bidang_id === bidangId && cocokUrusan(d, urusanId)
+    d => d.tipe === "program" && d.isActive !== false && cocokUrusan(d, urusanId)
   );
   const programIsBaru = programPilih === BARU;
   const programTerpilih = programPilih && !programIsBaru ? programList.find(p => p.id === programPilih) : undefined;
 
   const kegiatanList = programTerpilih
-    ? dataList.filter(d => d.tipe === "kegiatan" && d.parent_id === programTerpilih.id)
+    ? dataList.filter(d => d.tipe === "kegiatan" && d.isActive !== false && d.parent_id === programTerpilih.id)
     : [];
   const kegiatanIsBaru = kegiatanPilih === BARU;
   const kegiatanTerpilih = kegiatanPilih && !kegiatanIsBaru ? kegiatanList.find(k => k.id === kegiatanPilih) : undefined;
@@ -174,6 +205,44 @@ export default function MasterDataModal({
 
   const kodeSudahAda = (tipe: string, kode: string, kecualiId?: string) =>
     dataList.some(d => d.tipe === tipe && d.id !== kecualiId && d.kode.trim().toLowerCase() === kode.trim().toLowerCase());
+
+  // ---------- Simpan: TAMBAH INDIKATOR ----------
+  const handleSubmitTambahIndikator = (e: React.FormEvent) => {
+    e.preventDefault();
+    const err: Errors = {};
+    if (!subInduk) err.umum = "Sub kegiatan induk tidak ditemukan.";
+    if (!indikatorForm.kode.trim()) err.indKode = "Kode indikator wajib diisi.";
+    if (!indikatorForm.indikator.trim()) err.indNama = "Indikator wajib diisi.";
+    if (!indikatorForm.targetVolume.trim() || Number(indikatorForm.targetVolume) <= 0) {
+      err.indTargetVolume = "Target volume wajib lebih dari 0.";
+    }
+    if (!indikatorForm.satuan.trim()) err.indSatuan = "Satuan wajib diisi.";
+    if (indikatorForm.targetAnggaran.trim() === "" || Number(indikatorForm.targetAnggaran) < 0) {
+      err.indTargetAnggaran = "Pagu wajib diisi (minimal 0).";
+    }
+
+    setErrors(err);
+    if (Object.keys(err).length > 0 || !subInduk) return;
+
+    onSimpanTambah({
+      bidang_id: subInduk.bidang_id,
+      urusan_id: defaults?.urusan_id ?? "",
+      programId: defaults?.programId || null,
+      programBaru: null,
+      kegiatanId: subInduk.parent_id,
+      kegiatanBaru: null,
+      subBaru: null,
+      indikatorBaru: {
+        subkegiatanId: subInduk.id,
+        kode: indikatorForm.kode.trim(),
+        indikator: indikatorForm.indikator.trim(),
+        targetVolume: indikatorForm.targetVolume.trim(),
+        satuan: indikatorForm.satuan.trim(),
+        targetAnggaran: indikatorForm.targetAnggaran.trim(),
+      },
+    });
+    onClose();
+  };
 
   // ---------- Simpan: TAMBAH ----------
   const handleSubmitTambah = (e: React.FormEvent) => {
@@ -202,7 +271,7 @@ export default function MasterDataModal({
       else kegiatanHasil = u.hasil;
     }
 
-    // Sub kegiatan baru (wajib bila kegiatan yang dipilih sudah ada, karena kalau tidak tidak ada yang ditambahkan)
+    // Sub kegiatan baru
     const subTerisi = subTeks.trim() !== "" || Object.values(subTarget).some(v => v.trim() !== "");
     const subWajib = !!kegiatanTerpilih || subTerisi;
     let subHasil: ItemBaru | null = null;
@@ -217,7 +286,6 @@ export default function MasterDataModal({
       if (!subTarget.targetAnggaran.trim() || Number(subTarget.targetAnggaran) < 0) err.subTargetAnggaran = "Pagu wajib diisi.";
     }
 
-    // Program yang sudah ada tapi tidak ada yang baru ditambahkan
     if (programTerpilih && !kegiatanIsBaru && !subTerisi && !kegiatanTerpilih) {
       err.umum = "Belum ada data baru. Pilih \"+ Tambah kegiatan baru\" atau isi sub kegiatan pada kegiatan yang ada.";
     }
@@ -251,11 +319,13 @@ export default function MasterDataModal({
     const err: Errors = {};
 
     if (!formEdit.kode.trim()) err.kode = "Kode wajib diisi.";
-    else if (kodeSudahAda(editItem.tipe, formEdit.kode, editItem.id)) err.kode = "Kode sudah dipakai.";
+    else if (editItem.tipe !== "indikator" && kodeSudahAda(editItem.tipe, formEdit.kode, editItem.id)) {
+      err.kode = "Kode sudah dipakai.";
+    }
     if (!formEdit.nama.trim()) err.nama = "Nama wajib diisi.";
     if (!formEdit.indikator.trim()) err.indikator = "Indikator wajib diisi.";
 
-    if (editItem.tipe === "subkegiatan") {
+    if (editItem.tipe === "subkegiatan" || editItem.tipe === "indikator") {
       if (!formEdit.targetVolume?.trim() || Number(formEdit.targetVolume) <= 0) err.targetVolume = "Target volume wajib diisi.";
       if (!formEdit.satuan?.trim()) err.satuan = "Satuan wajib diisi.";
       if (!formEdit.targetAnggaran?.trim() || Number(formEdit.targetAnggaran) < 0) err.targetAnggaran = "Pagu wajib diisi.";
@@ -308,10 +378,19 @@ export default function MasterDataModal({
     );
   };
 
-  const judul = isEdit ? `Edit ${NAMA_TIPE[editItem!.tipe]}` : "Tambah program & indikator";
+  const judul = isEdit
+    ? `Edit ${NAMA_TIPE[editItem!.tipe]}`
+    : isTambahIndikator
+      ? "Tambah Indikator"
+      : tambahTipe
+        ? `Tambah ${NAMA_TIPE[tambahTipe]}`
+        : "Tambah program & indikator";
+
   const subjudul = isEdit
     ? "Perbarui kode, nama, dan indikator."
-    : "Lengkapi hierarki perencanaan dan indikator yang akan ditambahkan.";
+    : isTambahIndikator
+      ? `Tambahkan indikator kinerja di bawah sub kegiatan ${subInduk?.nama || ""}.`
+      : "Lengkapi hierarki perencanaan dan indikator yang akan ditambahkan.";
 
   return (
     <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-50 p-4">
@@ -368,7 +447,7 @@ export default function MasterDataModal({
                 <Pesan teks={errors.indikator} />
               </div>
 
-              {editItem!.tipe === "subkegiatan" && (
+              {(editItem!.tipe === "subkegiatan" || editItem!.tipe === "indikator") && (
                 <div className="grid grid-cols-3 gap-3">
                   <div>
                     <Label wajib>Target Volume</Label>
@@ -403,7 +482,7 @@ export default function MasterDataModal({
                 </div>
               )}
 
-              {editItem!.tipe !== "subkegiatan" && (
+              {editItem!.tipe !== "subkegiatan" && editItem!.tipe !== "indikator" && (
                 <div className="rounded-lg bg-blue-50 border border-blue-100 px-4 py-3 text-xs text-slate-600">
                   Anggaran {NAMA_TIPE[editItem!.tipe].toLowerCase()} dihitung otomatis dari jumlah sub kegiatan di bawahnya.
                 </div>
@@ -422,8 +501,99 @@ export default function MasterDataModal({
               </div>
             </div>
           </form>
+        ) : isTambahIndikator ? (
+          /* ======================= FORM TAMBAH INDIKATOR ======================= */
+          <form onSubmit={handleSubmitTambahIndikator} noValidate className="flex flex-col min-h-0">
+            <div className="px-6 py-5 space-y-4 overflow-y-auto">
+              {subInduk && (
+                <div className="rounded-lg bg-blue-50 border border-blue-100 px-4 py-3 text-xs text-slate-700">
+                  <span className="font-semibold text-[#1D4ED8]">Sub Kegiatan Induk:</span>{" "}
+                  {subInduk.kode} - {subInduk.nama}
+                </div>
+              )}
+
+              <div>
+                <Label wajib>Kode Indikator</Label>
+                <input
+                  type="text"
+                  value={indikatorForm.kode}
+                  onChange={(e) => { setIndikatorForm({ ...indikatorForm, kode: e.target.value }); hapusError("indKode"); }}
+                  placeholder="Contoh: 5.03.01.2.01.0001.1"
+                  className={inputClass}
+                />
+                <Pesan teks={errors.indKode} />
+              </div>
+
+              <div>
+                <Label wajib>Nama / Tolok Ukur Indikator</Label>
+                <textarea
+                  rows={2}
+                  value={indikatorForm.indikator}
+                  onChange={(e) => { setIndikatorForm({ ...indikatorForm, indikator: e.target.value }); hapusError("indNama"); }}
+                  placeholder="Contoh: Jumlah Dokumen..."
+                  className={`${inputClass} resize-none`}
+                  autoFocus
+                />
+                <Pesan teks={errors.indNama} />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <Label wajib>Target Volume</Label>
+                  <input
+                    type="number"
+                    value={indikatorForm.targetVolume}
+                    onChange={(e) => { setIndikatorForm({ ...indikatorForm, targetVolume: e.target.value }); hapusError("indTargetVolume"); }}
+                    placeholder="Contoh: 4"
+                    className={inputClass}
+                  />
+                  <Pesan teks={errors.indTargetVolume} />
+                </div>
+                <div>
+                  <Label wajib>Satuan</Label>
+                  <input
+                    type="text"
+                    value={indikatorForm.satuan}
+                    onChange={(e) => { setIndikatorForm({ ...indikatorForm, satuan: e.target.value }); hapusError("indSatuan"); }}
+                    placeholder="Dokumen / Laporan"
+                    className={inputClass}
+                  />
+                  <Pesan teks={errors.indSatuan} />
+                </div>
+                <div>
+                  <Label wajib>Pagu (Rp)</Label>
+                  <input
+                    type="number"
+                    value={indikatorForm.targetAnggaran}
+                    onChange={(e) => { setIndikatorForm({ ...indikatorForm, targetAnggaran: e.target.value }); hapusError("indTargetAnggaran"); }}
+                    placeholder="0"
+                    className={inputClass}
+                  />
+                  <Pesan teks={errors.indTargetAnggaran} />
+                </div>
+              </div>
+
+              {errors.umum && (
+                <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+                  {errors.umum}
+                </div>
+              )}
+            </div>
+
+            <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-between gap-3">
+              <span className="text-xs text-slate-400">* Wajib diisi</span>
+              <div className="flex gap-2">
+                <button type="button" onClick={onClose} className="px-5 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 cursor-pointer">
+                  Batal
+                </button>
+                <button type="submit" className="px-5 py-2 rounded-lg bg-[#1D4ED8] hover:bg-[#2563EB] text-white text-sm font-semibold cursor-pointer">
+                  ✓ Simpan
+                </button>
+              </div>
+            </div>
+          </form>
         ) : (
-          /* ======================= FORM TAMBAH ======================= */
+          /* ======================= FORM TAMBAH HIERARKI ======================= */
           <form onSubmit={handleSubmitTambah} noValidate className="flex flex-col min-h-0">
             <div className="px-6 py-5 space-y-5 overflow-y-auto">
               {/* Bidang */}

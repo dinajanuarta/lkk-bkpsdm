@@ -1,20 +1,23 @@
-// src/lib/api.ts
+// Konfigurasi endpoint API untuk integrasi dengan backend Laravel
+// Ganti NEXT_PUBLIC_API_URL pada .env.local jika backend Laravel sudah aktif
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
 
-// GANTI URL INI NANTI DENGAN URL BACKEND DARI TEMANMU
-// Contoh: "http://localhost:8080/api" atau "https://api.lkk-buleleng.com"
-export const API_BASE_URL = "/api"; // <-- Pakai ini dulu selama development
-
-// Kumpulan endpoint (untuk memudahkan temanmu)
 export const API_ENDPOINTS = {
   // Auth
   login: `${API_BASE_URL}/auth/login`,
-  
+  logout: `${API_BASE_URL}/auth/logout`,
+
+  // Profil Pengguna
+  profile: `${API_BASE_URL}/profile`,
+  profileAvatar: `${API_BASE_URL}/profile/avatar`,
+
   // Master Data
   masterBidang: `${API_BASE_URL}/master/bidang`,
   masterProgram: `${API_BASE_URL}/master/program`,
+  masterKegiatan: `${API_BASE_URL}/master/kegiatan`,
   masterSubkegiatan: `${API_BASE_URL}/master/subkegiatan`,
   masterIndikator: `${API_BASE_URL}/master/indikator`,
-  
+
   // Realisasi
   realisasi: `${API_BASE_URL}/realisasi`,
 };

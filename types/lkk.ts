@@ -1,4 +1,6 @@
-export type MasterDataTipe = "program" | "kegiatan" | "subkegiatan";
+export type MasterDataTipe = "program" | "kegiatan" | "subkegiatan" | "indikator";
+
+export type MasterDataKategori = "program" | "kegiatan" | "subkegiatan" | "indikator";
 
 export interface MasterData {
   id: string;
@@ -15,6 +17,8 @@ export interface MasterData {
   satuan: string;
   realisasiAnggaran: string;
   isLocked: boolean;
+  // Soft delete / status aktif: default true jika undefined
+  isActive?: boolean;
   kode_rekening?: string;
   nama_subkegiatan?: string;
   nama_program?: string;
@@ -45,11 +49,32 @@ export interface CatatanEvaluasi {
   upaya: string;
 }
 
+export type UserRole = "Super Admin" | "Admin Bidang";
+
 export interface AdminAccount {
   id: string;
   username: string;
   password?: string;
   bidang_id: string;
+  nama?: string;
+  nip?: string;
+  email?: string;
+  role?: string;
+  wajibGantiPassword?: boolean;
+  isActive?: boolean;
+  avatar?: string;
+}
+
+export interface CurrentUser {
+  id: string;
+  nama: string;
+  username: string;
+  email: string;
+  nip?: string;
+  role: UserRole;
+  bidang_id: string;
+  avatar?: string;
+  isActive: boolean;
 }
 
 export interface ActivityLog {

@@ -4,8 +4,8 @@ export const DAFTAR_BIDANG: Bidang[] = [
   { id: "BID001", nama: "Sekretariat" },
   { id: "BID002", nama: "Mutasi & Penghargaan" },
   { id: "BID003", nama: "PPI" },
-  { id: "BID004", nama: "PKAP" },
-  { id: "BID005", nama: "PKA" },
+  { id: "BID004", nama: "PKA" },
+  { id: "BID005", nama: "PKAP" },
 ];
 
 // Urusan pemerintahan (kode mengikuti awalan kode program, mis. 5.03.01 → 5.03)

@@ -14,7 +14,7 @@ export interface Kinerja {
 }
 
 export interface HasilKinerja {
-  perItem: Record<string, Kinerja>;    // key = id program/kegiatan/sub kegiatan
+  perItem: Record<string, Kinerja>;    // key = id program/kegiatan/sub kegiatan/indikator
   perUrusan: Record<string, Kinerja>;  // key = id urusan (mis. "5.03")
   total: Kinerja;                      // jumlah seluruh urusan
 }
@@ -44,21 +44,58 @@ const gabung = (anak: Kinerja[], tanpaVolume = false): Kinerja => {
   };
 };
 
-// ambilVolume(idSub) = total realisasi volume sebuah sub kegiatan pada periode yang dipilih
+// ambilVolume(idSub) = total realisasi volume sebuah sub kegiatan/indikator pada periode yang dipilih
 export const hitungKinerja = (
   data: MasterData[],
   ambilVolume: (idSub: string) => number
 ): HasilKinerja => {
   const perItem: Record<string, Kinerja> = {};
 
+  // 0) Indikator tambahan di bawah sub kegiatan (bila ada)
+  data
+    .filter(d => d.tipe === "indikator")
+    .forEach(ind => {
+      const targetAnggaran = Number(ind.targetAnggaran || 0);
+      const realisasiAnggaran = Number(ind.realisasiAnggaran || 0);
+      const targetVolume = Number(ind.targetVolume || 0);
+      const realisasiVolume = ambilVolume(ind.id);
+      perItem[ind.id] = {
+        targetAnggaran,
+        realisasiAnggaran,
+        targetVolume,
+        realisasiVolume,
+        satuan: ind.satuan,
+        persenKeuangan: persen(realisasiAnggaran, targetAnggaran),
+        persenOutput: persen(realisasiVolume, targetVolume),
+        adaData: true,
+      };
+    });
+
   // 1) Sub kegiatan (dasar perhitungan)
   data
     .filter(d => d.tipe === "subkegiatan")
     .forEach(s => {
-      const targetAnggaran = Number(s.targetAnggaran || 0);
-      const realisasiAnggaran = Number(s.realisasiAnggaran || 0);
+      const extraIndikator = data
+        .filter(d => d.tipe === "indikator" && d.parent_id === s.id)
+        .map(ind => perItem[ind.id])
+        .filter(Boolean);
+
+      const ownTargetAnggaran = Number(s.targetAnggaran || 0);
+      const ownRealisasiAnggaran = Number(s.realisasiAnggaran || 0);
       const targetVolume = Number(s.targetVolume || 0);
       const realisasiVolume = ambilVolume(s.id);
+
+      const targetAnggaran =
+        ownTargetAnggaran + extraIndikator.reduce((sum, x) => sum + x.targetAnggaran, 0);
+      const realisasiAnggaran =
+        ownRealisasiAnggaran + extraIndikator.reduce((sum, x) => sum + x.realisasiAnggaran, 0);
+
+      const ownPersenOutput = persen(realisasiVolume, targetVolume);
+      const combinedPersenOutput =
+        extraIndikator.length > 0
+          ? rataRata([ownPersenOutput, ...extraIndikator.map(x => x.persenOutput)])
+          : ownPersenOutput;
+
       perItem[s.id] = {
         targetAnggaran,
         realisasiAnggaran,
@@ -66,7 +103,7 @@ export const hitungKinerja = (
         realisasiVolume,
         satuan: s.satuan,
         persenKeuangan: persen(realisasiAnggaran, targetAnggaran),
-        persenOutput: persen(realisasiVolume, targetVolume),
+        persenOutput: combinedPersenOutput,
         adaData: true,
       };
     });
@@ -77,7 +114,8 @@ export const hitungKinerja = (
     .forEach(k => {
       const anak = data
         .filter(d => d.tipe === "subkegiatan" && d.parent_id === k.id)
-        .map(s => perItem[s.id]);
+        .map(s => perItem[s.id])
+        .filter(Boolean);
       perItem[k.id] = gabung(anak);
     });
 
@@ -87,7 +125,8 @@ export const hitungKinerja = (
     .forEach(p => {
       const anak = data
         .filter(d => d.tipe === "kegiatan" && d.parent_id === p.id)
-        .map(k => perItem[k.id]);
+        .map(k => perItem[k.id])
+        .filter(Boolean);
       perItem[p.id] = gabung(anak);
     });
 
@@ -96,12 +135,17 @@ export const hitungKinerja = (
   DAFTAR_URUSAN.forEach(u => {
     const anak = data
       .filter(d => d.tipe === "program" && cariUrusanId(d) === u.id)
-      .map(p => perItem[p.id]);
+      .map(p => perItem[p.id])
+      .filter(Boolean);
     perUrusan[u.id] = gabung(anak, true);
   });
 
-  // 5) Total = gabungan seluruh urusan yang punya data
-  const total = gabung(Object.values(perUrusan).filter(u => u.adaData));
+  // 5) Total = gabungan seluruh program (anggaran dijumlahkan, % output = rata-rata seluruh program sesuai pedoman RINCIAN L71)
+  const semuaProgram = data
+    .filter(d => d.tipe === "program")
+    .map(p => perItem[p.id])
+    .filter(Boolean);
+  const total = gabung(semuaProgram);
 
   return { perItem, perUrusan, total };
 };
