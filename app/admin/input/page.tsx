@@ -22,35 +22,29 @@ import ProfileView from "@/components/common/ProfileView";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import ToastBanner from "@/components/common/ToastBanner";
 
-// Catatan evaluasi disimpan per bulan: { "November": { permasalahan, upaya }, ... }
 type CatatanBulananMap = Record<string, { permasalahan: string; upaya: string }>;
 
 export default function AdminBidangInput() {
   const router = useRouter();
   const { toasts, showToast, dismissToast } = useToast();
 
-  // State User Login
   const [currentUser, setCurrentUserState] = useState<CurrentUser | null>(null);
-
-  // State Navigasi
   const [activeTab, setActiveTab] = useState("beranda");
 
-  // State Data
   const [daftarTarget, setDaftarTarget] = useState<MasterData[]>([]);
   const [riwayat, setRiwayat] = useState<RealisasiItem[]>([]);
   const [lockedPeriods, setLockedPeriods] = useState<string[]>([]);
+  
+  // 1. INISIALISASI DENGAN STRING KOSONG (Agar tidak error saat Prerender)
+  const [selectedTahun, setSelectedTahun] = useState("");
 
-  // State Form Modal Realisasi
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTarget, setSelectedTarget] = useState<MasterData | null>(null);
   const [bulanAktif, setBulanAktif] = useState("");
   const [volume, setVolume] = useState("");
   const [penjelasanFisik, setPenjelasanFisik] = useState("");
 
-  // State Catatan Evaluasi (per bulan)
   const [catatanBulanan, setCatatanBulanan] = useState<CatatanBulananMap>({});
-
-  // State Popup Konfirmasi Logout
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -60,8 +54,20 @@ export default function AdminBidangInput() {
   const catatanKey = `catatan_bulanan_bidang${bidangNum}`;
   const namaBidang = getNamaBidang(bidangId);
 
-  // Ambil data user & data kinerja saat halaman dimuat
+  // 2. TAMBAHKAN USE-EFFECT INI UNTUK MENGISI TAHUN SETELAH KOMPONEN DIMUAT
   useEffect(() => {
+    // Hanya jalan di client-side setelah mount
+    setSelectedTahun(new Date().getFullYear().toString());
+  }, []);
+
+  // Array Tahun (Tahun ini & Tahun lalu) - aman karena hanya dieksekusi jika selectedTahun ada isinya
+  const tahunIni = new Date().getFullYear();
+  const tahunTersedia = [tahunIni.toString(), (tahunIni - 1).toString()];
+
+  useEffect(() => {
+    // Jangan jalankan fetch data jika selectedTahun masih kosong
+    if (!selectedTahun) return;
+
     const user = getCurrentUser("Admin Bidang");
     if (!user) {
       router.push("/");
@@ -70,13 +76,10 @@ export default function AdminBidangInput() {
     setCurrentUserState(user);
 
     const bId = user.bidang_id || "BID001";
-    const bNum = Number(bId.replace(/\D/g, "")) || 1;
 
     const masterData = localStorage.getItem("master_program");
     if (masterData) {
       const parsedMaster: MasterData[] = JSON.parse(masterData);
-
-      // Filter sesuai bidang akun login, tipe subkegiatan/indikator, dikunci, dan masih aktif
       const targetBidang = parsedMaster.filter(
         (item) =>
           item.bidang_id === bId &&
@@ -84,28 +87,29 @@ export default function AdminBidangInput() {
           item.isLocked === true &&
           item.isActive !== false
       );
-
       setDaftarTarget(targetBidang);
     }
 
-    const savedRiwayat = localStorage.getItem(`realisasi_bidang${bNum}`);
+    // DATA REALISASI DISIMPAN PER TAHUN
+    const savedRiwayat = localStorage.getItem(`${realisasiKey}_${selectedTahun}`);
     if (savedRiwayat) setRiwayat(JSON.parse(savedRiwayat));
     else setRiwayat([]);
 
-    const savedCatatan = localStorage.getItem(`catatan_bulanan_bidang${bNum}`);
+    const savedCatatan = localStorage.getItem(`${catatanKey}_${selectedTahun}`);
     if (savedCatatan) setCatatanBulanan(JSON.parse(savedCatatan));
     else setCatatanBulanan({});
 
     const savedLocked = localStorage.getItem("locked_periods");
     if (savedLocked) setLockedPeriods(JSON.parse(savedLocked));
-  }, [router]);
+    
+  }, [router, selectedTahun, realisasiKey, catatanKey]);
 
-  // Cek apakah bulan dikunci
+  // Cek kunci dengan tahun yang dipilih
   const isBulanLocked = (namaBulan: string) => {
-    return cekBulanTerkunci(namaBulan, lockedPeriods, "2026");
+    if (!selectedTahun) return false;
+    return cekBulanTerkunci(namaBulan, lockedPeriods, selectedTahun);
   };
 
-  // Buka modal untuk edit/tambah realisasi
   const handleBukaModal = (target: MasterData, bulan: string) => {
     if (isBulanLocked(bulan)) {
       showToast("warning", "Periode bulan ini sudah dikunci dan tidak dapat diubah.");
@@ -121,7 +125,6 @@ export default function AdminBidangInput() {
     setIsModalOpen(true);
   };
 
-  // Simpan Realisasi
   const handleSimpan = (e: React.FormEvent) => {
     e.preventDefault();
     if (!volume) {
@@ -155,14 +158,15 @@ export default function AdminBidangInput() {
     }
 
     setRiwayat(updatedRiwayat);
-    localStorage.setItem(realisasiKey, JSON.stringify(updatedRiwayat));
+    // SIMPAN DENGAN KEY TAHUN
+    localStorage.setItem(`${realisasiKey}_${selectedTahun}`, JSON.stringify(updatedRiwayat));
 
     const logBaru = {
       id: Date.now().toString(),
       waktu: new Date().toLocaleString("id-ID"),
       user: currentUser?.username || "admin_bidang",
       aksi: "Update Realisasi",
-      detail: `Mengisi realisasi bulan ${bulanAktif} untuk "${selectedTarget.indikator}" sebanyak ${volume}.`,
+      detail: `Mengisi realisasi bulan ${bulanAktif} tahun ${selectedTahun} untuk "${selectedTarget.indikator}" sebanyak ${volume}.`,
     };
     const existingLogs = JSON.parse(localStorage.getItem("log_aktivitas") || "[]");
     localStorage.setItem("log_aktivitas", JSON.stringify([logBaru, ...existingLogs]));
@@ -171,7 +175,6 @@ export default function AdminBidangInput() {
     showToast("success", "Realisasi berhasil disimpan!");
   };
 
-  // Simpan catatan evaluasi untuk satu bulan
   const handleSimpanCatatan = (bulan: string, permasalahan: string, upaya: string) => {
     const permasalahanBersih = permasalahan.trim();
     const upayaBersih = upaya.trim();
@@ -184,14 +187,15 @@ export default function AdminBidangInput() {
     }
 
     setCatatanBulanan(updated);
-    localStorage.setItem(catatanKey, JSON.stringify(updated));
+    // SIMPAN DENGAN KEY TAHUN
+    localStorage.setItem(`${catatanKey}_${selectedTahun}`, JSON.stringify(updated));
 
     const logBaru = {
       id: Date.now().toString(),
       waktu: new Date().toLocaleString("id-ID"),
       user: currentUser?.username || "admin_bidang",
       aksi: "Update Catatan Evaluasi",
-      detail: `Memperbarui catatan evaluasi kinerja bulan ${bulan}.`,
+      detail: `Memperbarui catatan evaluasi kinerja bulan ${bulan} tahun ${selectedTahun}.`,
     };
     const existingLogs = JSON.parse(localStorage.getItem("log_aktivitas") || "[]");
     localStorage.setItem("log_aktivitas", JSON.stringify([logBaru, ...existingLogs]));
@@ -199,19 +203,13 @@ export default function AdminBidangInput() {
     showToast("success", `Catatan bulan ${bulan} berhasil disimpan!`);
   };
 
-  // Simpan perubahan profil Admin Bidang
-  const handleSaveProfile = (updates: {
-    nama: string;
-    nip: string;
-    email: string;
-  }) => {
+  const handleSaveProfile = (updates: { nama: string; nip: string; email: string; }) => {
     if (!currentUser) return;
     const updatedUser = saveUserProfile(currentUser, updates);
     setCurrentUserState(updatedUser);
     showToast("success", "Profil berhasil diperbarui!");
   };
 
-  // Ganti password Admin Bidang
   const handleChangePassword = (oldPassword: string, newPassword: string) => {
     if (!currentUser) return { ok: false, message: "Sesi pengguna tidak ditemukan." };
     const result = changeAdminPassword(currentUser.id, oldPassword, newPassword);
@@ -223,7 +221,6 @@ export default function AdminBidangInput() {
     return result;
   };
 
-  // Proses Logout setelah konfirmasi
   const handleConfirmLogout = () => {
     setIsLoggingOut(true);
     clearCurrentUser();
@@ -231,7 +228,6 @@ export default function AdminBidangInput() {
     router.push("/");
   };
 
-  // Hitung Total Keseluruhan Bidang
   let totalTargetKeseluruhan = 0;
   let totalRealisasiKeseluruhan = 0;
 
@@ -261,6 +257,29 @@ export default function AdminBidangInput() {
       <AdminNavTabs activeTab={activeTab} onTabChange={setActiveTab} />
 
       <main className="max-w-[1400px] mx-auto p-6 mt-4">
+        
+        {/* FITUR BARU: DROPDOWN PILIH TAHUN */}
+        <div className="mb-6 flex justify-between items-center bg-gray-50 p-4 border border-gray-200 rounded-lg">
+          <div>
+            <h2 className="text-lg font-bold text-gray-800">Periode Laporan</h2>
+            <p className="text-xs text-gray-500">Pilih tahun untuk melihat/menginput data.</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <label className="text-sm font-bold text-gray-700">Tahun:</label>
+            <select
+              value={selectedTahun}
+              onChange={(e) => setSelectedTahun(e.target.value)}
+              className="border border-gray-300 rounded-md px-4 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer bg-white"
+              disabled={!selectedTahun} // Disable sebentar sebelum tahun terisi
+            >
+              {!selectedTahun && <option value="">Memuat...</option>}
+              {tahunTersedia.map((th) => (
+                <option key={th} value={th}>{th}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
         {activeTab === "beranda" && (
           <AdminBerandaTab
             totalTargetKeseluruhan={totalTargetKeseluruhan}
@@ -325,7 +344,6 @@ export default function AdminBidangInput() {
         onSubmit={handleSimpan}
       />
 
-      {/* POPUP KONFIRMASI LOGOUT */}
       <ConfirmModal
         isOpen={isLogoutModalOpen}
         title="Konfirmasi Keluar"

@@ -154,7 +154,7 @@ export default function AdminInputTab({
           {daftarTarget.length > 0 && (
             <tfoot>
               <tr className="bg-[#FBCFE8] font-bold text-gray-800">
-                <td colSpan={6} className="border border-gray-200 p-3 text-center text-sm uppercase tracking-wide">Jumlah Total Bidang</td>
+                <td colSpan={6} className="border border-gray-200 p-3 text-center text-sm uppercase tracking-wide">Jumlah Total Realisasi</td>
                 <td colSpan={12} className="border border-gray-200 p-2"></td>
                 <td className="border border-gray-200 p-2 text-center text-sm">{totalRealisasiKeseluruhan}</td>
                 <td className="border border-gray-200 p-2 text-center text-sm">{persenTotalBidang}%</td>

@@ -18,6 +18,8 @@ interface LaporanTabProps {
   filterBidang: string;
   setFilterBidang: (val: string) => void;
   getRealisasiByPeriode: (targetId: string) => RealisasiItem[];
+  selectedTahun: string;
+  setSelectedTahun: (val: string) => void; // <-- TAMBAHAN: Fungsi untuk ubah tahun
 }
 
 export default function LaporanTab({
@@ -29,9 +31,17 @@ export default function LaporanTab({
   filterBidang,
   setFilterBidang,
   getRealisasiByPeriode,
+  selectedTahun,
+  setSelectedTahun, // <-- TAMBAHAN
 }: LaporanTabProps) {
   const sortByKode = (a: MasterData, b: MasterData) =>
     a.kode.localeCompare(b.kode, undefined, { numeric: true, sensitivity: "base" });
+
+  // Daftar Tahun (Tahun ini & Tahun lalu)
+  const tahunTersedia = [
+    new Date().getFullYear().toString(),
+    (new Date().getFullYear() - 1).toString(),
+  ];
 
   // Filter data sesuai Bidang yang dipilih (mendukung Program/Kegiatan lintas bidang)
   const filteredData = React.useMemo(() => {
@@ -275,7 +285,7 @@ export default function LaporanTab({
           : "5.03.5.04.0.00.01.0000 BADAN KEPEGAWAIAN DAN PENGEMBANGAN SUMBER DAYA MANUSIA",
       ],
       ["LAPORAN CAPAIAN BULAN", labelPeriode],
-      ["RKA/DPA TAHUN ANGGARAN", "2026"],
+      ["RKA/DPA TAHUN ANGGARAN", selectedTahun], 
     ];
     infoRows.forEach(([label, val], idx) => {
       const r = 3 + idx;
@@ -863,7 +873,7 @@ export default function LaporanTab({
     const slugBidang = bidangTerpilihObj
       ? bidangTerpilihObj.nama.replace(/[^a-zA-Z0-9]+/g, "_")
       : "Semua_Bidang";
-    a.download = `Laporan_LKK_${slugBidang}_${filterBulan}.xlsx`;
+    a.download = `Laporan_LKK_${slugBidang}_${filterBulan}_${selectedTahun}.xlsx`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -991,7 +1001,7 @@ export default function LaporanTab({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 print:hidden">
         <div>
           <h3 className="text-lg font-bold text-gray-800">
-            Pratinjau & Cetak Laporan ({namaBidangLabel} · {namaPeriode})
+            Pratinjau & Cetak Laporan ({namaBidangLabel} · {namaPeriode} · {selectedTahun})
           </h3>
           <p className="text-sm text-gray-500">
             Format mengikuti sheet RINCIAN dan dapat diunduh per bidang maupun seluruh bidang.
@@ -999,6 +1009,18 @@ export default function LaporanTab({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          
+          {/* DROPDOWN TAHUN BARU DITAMBAHKAN DI SINI */}
+          <select
+            value={selectedTahun}
+            onChange={(e) => setSelectedTahun(e.target.value)}
+            className="border border-gray-300 rounded-lg px-3 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-[#1D4ED8] bg-white cursor-pointer"
+          >
+            {tahunTersedia.map((th) => (
+              <option key={th} value={th}>Tahun {th}</option>
+            ))}
+          </select>
+
           <select
             value={filterBidang}
             onChange={(e) => setFilterBidang(e.target.value)}
@@ -1068,7 +1090,7 @@ export default function LaporanTab({
                 <strong>LAPORAN CAPAIAN BULAN :</strong> {labelPeriode}
               </p>
               <p>
-                <strong>RKA/DPA TAHUN ANGGARAN :</strong> 2026
+                <strong>RKA/DPA TAHUN ANGGARAN :</strong> {selectedTahun}
               </p>
             </div>
             <div className="border border-black p-2 space-y-1 w-52 bg-gray-50 shrink-0">

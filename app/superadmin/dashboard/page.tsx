@@ -127,10 +127,12 @@ export default function SuperAdminDashboard() {
     const allRealisasi: RealisasiItem[] = [];
     const allCatatan: Record<string, CatatanBulananMap> = {};
     for (let i = 1; i <= 5; i++) {
-      const savedR = localStorage.getItem(`realisasi_bidang${i}`);
+      // PERUBAHAN: Ambil data realisasi berdasarkan tahun yang dipilih
+      const savedR = localStorage.getItem(`realisasi_bidang${i}_${selectedTahun}`);
       if (savedR) allRealisasi.push(...JSON.parse(savedR));
 
-      const savedC = localStorage.getItem(`catatan_bulanan_bidang${i}`);
+      // PERUBAHAN: Ambil data catatan berdasarkan tahun yang dipilih
+      const savedC = localStorage.getItem(`catatan_bulanan_bidang${i}_${selectedTahun}`);
       if (savedC) allCatatan[`BID${String(i).padStart(3, "0")}`] = JSON.parse(savedC);
     }
     setRiwayatRealisasi(allRealisasi);
@@ -146,7 +148,7 @@ export default function SuperAdminDashboard() {
 
     const savedLocked = localStorage.getItem("locked_periods");
     if (savedLocked) setLockedPeriods(JSON.parse(savedLocked));
-  }, [activeTab]);
+  }, [activeTab, selectedTahun]); // <-- selectedTahun ditambahkan agar data ter-refresh saat tahun diubah
 
   const getNamaBidang = (id: string) => DAFTAR_BIDANG.find(b => b.id === id)?.nama || id;
 
@@ -490,6 +492,8 @@ export default function SuperAdminDashboard() {
             filterBidang={filterBidang}
             setFilterBidang={setFilterBidang}
             getRealisasiByPeriode={getRealisasiByPeriode}
+            selectedTahun={selectedTahun} 
+            setSelectedTahun={setSelectedTahun} // <-- INI YANG MEMBUAT DROPDOWN TAHUN BERFUNGSI
           />
         )}
 
