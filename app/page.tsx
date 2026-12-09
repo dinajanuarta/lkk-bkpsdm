@@ -9,11 +9,13 @@ import {
   getSuperAdminProfile,
   setCurrentUser,
 } from "@/lib/auth";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
 
   const handleLogin = (e: React.FormEvent) => {
@@ -24,7 +26,7 @@ export default function LoginPage() {
     const superAdmin = getSuperAdminProfile();
     const superAdminPass = getSuperAdminPassword();
 
-    // Cek login Super Admin (tetap mendukung email default & email profil yang diperbarui)
+    // Cek login Super Admin
     const isSuperAdminMatch =
       (emailNormalized === "superadmin@gmail.com" ||
         emailNormalized === superAdmin.email.toLowerCase() ||
@@ -76,7 +78,6 @@ export default function LoginPage() {
     }
   };
 
-  // Cek apakah kedua kolom sudah terisi
   const isFormValid = email.trim() !== "" && password.trim() !== "";
 
   return (
@@ -117,14 +118,29 @@ export default function LoginPage() {
           {/* Input Password */}
           <div>
             <label className="block text-sm font-bold text-gray-700 mb-1.5">Password</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:border-transparent transition-all"
-              placeholder="Masukkan password"
-              required
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:border-transparent transition-all pr-12"
+                placeholder="Masukkan password"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-500 hover:text-gray-700 cursor-pointer"
+                aria-label={showPassword ? "Sembunyikan password" : "Lihat password"}
+              >
+                {showPassword ? <Eye size={20} /> : <EyeOff size={20} />}
+              </button>
+            </div>
+            
+            {/* TEKS KETERANGAN LUPA PASSWORD */}
+            <p className="text-[11px] text-gray-500 mt-2 italic">
+              * Lupa atau salah password? Silakan hubungi Super Admin untuk direset.
+            </p>
           </div>
 
           {/* Tombol Login */}

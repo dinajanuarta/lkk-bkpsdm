@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { MasterData, MasterDataTipe } from "@/types/lkk";
-import { DAFTAR_BIDANG } from "@/lib/constants";
+import { MasterData, MasterDataTipe, Urusan } from "@/types/lkk";
+import { DAFTAR_URUSAN, cariUrusanId } from "@/lib/constants";
 import type { EditPayload } from "./MasterDataModal";
 
 interface KelolaMasterDataModalProps {
@@ -13,7 +13,7 @@ interface KelolaMasterDataModalProps {
   onToggleActive: (item: MasterData) => void;
 }
 
-type FilterTipe = "semua" | MasterDataTipe;
+type FilterTipe = "semua" | "urusan" | MasterDataTipe;
 
 const LABEL_TIPE: Record<MasterDataTipe, string> = {
   program: "Program",
@@ -40,7 +40,7 @@ export default function KelolaMasterDataModal({
   onToggleActive,
 }: KelolaMasterDataModalProps) {
   const [filterTipe, setFilterTipe] = useState<FilterTipe>("semua");
-  const [filterBidang, setFilterBidang] = useState("");
+  const [filterUrusanSpesifik, setFilterUrusanSpesifik] = useState("");
   const [search, setSearch] = useState("");
   const [editingItem, setEditingItem] = useState<MasterData | null>(null);
   const [formEdit, setFormEdit] = useState<EditPayload>({
@@ -50,12 +50,10 @@ export default function KelolaMasterDataModal({
     targetVolume: "",
     satuan: "",
     targetAnggaran: "",
+    realisasiAnggaran: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
-
-  const namaBidang = (id: string) =>
-    DAFTAR_BIDANG.find((b) => b.id === id)?.nama || id;
 
   const namaInduk = (item: MasterData): string | null => {
     if (!item.parent_id) return null;
@@ -63,12 +61,29 @@ export default function KelolaMasterDataModal({
     return parent ? `${parent.kode} - ${parent.nama}` : null;
   };
 
+  const cariProgramInduk = (item: MasterData): MasterData | undefined => {
+    if (item.tipe === "program") return item;
+    const parent = allData.find(d => d.id === item.parent_id);
+    if (!parent) return undefined;
+    return cariProgramInduk(parent);
+  };
+
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
+    
     return [...allData]
       .filter((item) => {
-        if (filterTipe !== "semua" && item.tipe !== filterTipe) return false;
-        if (filterBidang && item.bidang_id !== filterBidang) return false;
+        if (filterTipe !== "semua" && filterTipe !== "urusan" && item.tipe !== filterTipe) {
+          return false;
+        }
+
+        if (filterTipe === "urusan" && filterUrusanSpesifik) {
+          const prog = cariProgramInduk(item);
+          if (!prog || cariUrusanId(prog) !== filterUrusanSpesifik) {
+            return false;
+          }
+        }
+
         if (!q) return true;
         return (
           item.kode.toLowerCase().includes(q) ||
@@ -79,7 +94,7 @@ export default function KelolaMasterDataModal({
       .sort((a, b) =>
         a.kode.localeCompare(b.kode, undefined, { numeric: true, sensitivity: "base" })
       );
-  }, [allData, filterTipe, filterBidang, search]);
+  }, [allData, filterTipe, filterUrusanSpesifik, search]);
 
   const startEdit = (item: MasterData) => {
     setEditingItem(item);
@@ -90,6 +105,7 @@ export default function KelolaMasterDataModal({
       targetVolume: item.targetVolume,
       satuan: item.satuan,
       targetAnggaran: item.targetAnggaran,
+      realisasiAnggaran: item.realisasiAnggaran || "",
     });
     setErrors({});
   };
@@ -125,16 +141,6 @@ export default function KelolaMasterDataModal({
     if (!namaTrim) err.nama = "Nama wajib diisi.";
     if (!indikatorTrim) err.indikator = "Indikator wajib diisi.";
 
-    if (editingItem.tipe === "subkegiatan" || editingItem.tipe === "indikator") {
-      if (!formEdit.targetVolume?.trim() || Number(formEdit.targetVolume) <= 0) {
-        err.targetVolume = "Target volume wajib lebih dari 0.";
-      }
-      if (!formEdit.satuan?.trim()) err.satuan = "Satuan wajib diisi.";
-      if (!formEdit.targetAnggaran?.trim() || Number(formEdit.targetAnggaran) < 0) {
-        err.targetAnggaran = "Pagu anggaran wajib diisi.";
-      }
-    }
-
     setErrors(err);
     if (Object.keys(err).length > 0) return;
 
@@ -154,6 +160,7 @@ export default function KelolaMasterDataModal({
 
   const tabs: { id: FilterTipe; label: string; count: number }[] = [
     { id: "semua", label: "Semua", count: allData.length },
+    { id: "urusan", label: "Urusan", count: DAFTAR_URUSAN.length },
     { id: "program", label: "Program", count: allData.filter((d) => d.tipe === "program").length },
     { id: "kegiatan", label: "Kegiatan", count: allData.filter((d) => d.tipe === "kegiatan").length },
     { id: "subkegiatan", label: "Sub Kegiatan", count: allData.filter((d) => d.tipe === "subkegiatan").length },
@@ -167,7 +174,6 @@ export default function KelolaMasterDataModal({
       aria-modal="true"
     >
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col border border-slate-200">
-        {/* HEADER */}
         <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-slate-200">
           <div className="min-w-0 pr-4">
             <h3 className="text-lg font-bold text-slate-900">
@@ -192,9 +198,8 @@ export default function KelolaMasterDataModal({
         </div>
 
         {editingItem ? (
-          /* ======================= FORM EDIT ======================= */
           <form onSubmit={handleSubmitEdit} noValidate className="flex flex-col min-h-0">
-            <div className="px-6 py-5 space-y-4 overflow-y-auto">
+             <div className="px-6 py-5 space-y-4 overflow-y-auto">
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                   Kode {LABEL_TIPE[editingItem.tipe]} <span className="text-red-500">*</span>
@@ -211,7 +216,6 @@ export default function KelolaMasterDataModal({
                 />
                 {errors.kode && <p className="text-xs text-red-600 mt-1">{errors.kode}</p>}
               </div>
-
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                   Nama {LABEL_TIPE[editingItem.tipe]} <span className="text-red-500">*</span>
@@ -227,7 +231,6 @@ export default function KelolaMasterDataModal({
                 />
                 {errors.nama && <p className="text-xs text-red-600 mt-1">{errors.nama}</p>}
               </div>
-
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                   Indikator / Tolok Ukur Kinerja <span className="text-red-500">*</span>
@@ -245,64 +248,7 @@ export default function KelolaMasterDataModal({
                   <p className="text-xs text-red-600 mt-1">{errors.indikator}</p>
                 )}
               </div>
-
-              {(editingItem.tipe === "subkegiatan" || editingItem.tipe === "indikator") && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                      Target Volume <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="number"
-                      value={formEdit.targetVolume}
-                      onChange={(e) => {
-                        setFormEdit({ ...formEdit, targetVolume: e.target.value });
-                        setErrors((p) => ({ ...p, targetVolume: "" }));
-                      }}
-                      className={inputClass}
-                    />
-                    {errors.targetVolume && (
-                      <p className="text-xs text-red-600 mt-1">{errors.targetVolume}</p>
-                    )}
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                      Satuan <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={formEdit.satuan}
-                      onChange={(e) => {
-                        setFormEdit({ ...formEdit, satuan: e.target.value });
-                        setErrors((p) => ({ ...p, satuan: "" }));
-                      }}
-                      className={inputClass}
-                    />
-                    {errors.satuan && (
-                      <p className="text-xs text-red-600 mt-1">{errors.satuan}</p>
-                    )}
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                      Pagu (Rp) <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="number"
-                      value={formEdit.targetAnggaran}
-                      onChange={(e) => {
-                        setFormEdit({ ...formEdit, targetAnggaran: e.target.value });
-                        setErrors((p) => ({ ...p, targetAnggaran: "" }));
-                      }}
-                      className={inputClass}
-                    />
-                    {errors.targetAnggaran && (
-                      <p className="text-xs text-red-600 mt-1">{errors.targetAnggaran}</p>
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
-
             <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-end gap-2 bg-slate-50 rounded-b-2xl">
               <button
                 type="button"
@@ -322,10 +268,9 @@ export default function KelolaMasterDataModal({
             </div>
           </form>
         ) : (
-          /* ======================= DAFTAR SEMUA DATA ======================= */
           <>
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 space-y-3">
-              {/* Filter Kategori */}
+              
               <div className="flex flex-wrap gap-1.5">
                 {tabs.map((tab) => {
                   const active = filterTipe === tab.id;
@@ -333,7 +278,10 @@ export default function KelolaMasterDataModal({
                     <button
                       key={tab.id}
                       type="button"
-                      onClick={() => setFilterTipe(tab.id)}
+                      onClick={() => {
+                        setFilterTipe(tab.id);
+                        setFilterUrusanSpesifik("");
+                      }}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                         active
                           ? "bg-[#1D4ED8] text-white shadow-xs"
@@ -346,7 +294,6 @@ export default function KelolaMasterDataModal({
                 })}
               </div>
 
-              {/* Search & Filter Bidang */}
               <div className="flex flex-col sm:flex-row gap-2.5">
                 <div className="relative flex-1">
                   <svg
@@ -370,25 +317,28 @@ export default function KelolaMasterDataModal({
                     className="w-full border border-slate-200 rounded-lg pl-10 pr-4 py-2 text-sm text-slate-800 bg-white outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
-                <select
-                  value={filterBidang}
-                  onChange={(e) => setFilterBidang(e.target.value)}
-                  className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-white outline-none focus:border-blue-500 cursor-pointer sm:w-48"
-                >
-                  <option value="">Semua Bidang</option>
-                  {DAFTAR_BIDANG.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.nama}
-                    </option>
-                  ))}
-                </select>
+                
+                {filterTipe === "urusan" && (
+                  <select
+                    value={filterUrusanSpesifik}
+                    onChange={(e) => setFilterUrusanSpesifik(e.target.value)}
+                    className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-white outline-none focus:border-blue-500 cursor-pointer sm:w-48"
+                  >
+                    <option value="">Semua Urusan</option>
+                    {DAFTAR_URUSAN.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.id} - {u.nama}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
             </div>
 
             <div className="flex-1 overflow-y-auto px-6 py-4 space-y-2.5">
               {filteredItems.length === 0 ? (
                 <div className="py-12 text-center text-sm text-slate-400 border border-dashed border-slate-200 rounded-xl">
-                  {search.trim() || filterBidang || filterTipe !== "semua"
+                  {search.trim() || filterUrusanSpesifik || filterTipe !== "semua"
                     ? "Tidak ada data yang cocok dengan filter atau pencarian."
                     : "Belum ada data master tersimpan."}
                 </div>
@@ -415,9 +365,6 @@ export default function KelolaMasterDataModal({
                           <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
                             {item.kode}
                           </span>
-                          <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-                            {namaBidang(item.bidang_id)}
-                          </span>
                           {isNonaktif ? (
                             <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">
                               Nonaktif
@@ -439,12 +386,7 @@ export default function KelolaMasterDataModal({
                             Induk: {induk}
                           </p>
                         )}
-                        {(item.tipe === "subkegiatan" || item.tipe === "indikator") && (
-                          <p className="text-[11px] text-slate-500 mt-0.5">
-                            Target: {item.targetVolume} {item.satuan} · Pagu: Rp{" "}
-                            {Number(item.targetAnggaran || 0).toLocaleString("id-ID")}
-                          </p>
-                        )}
+                        {/* TEKS TARGET/PAGU SUDAH DIHAPUS DARI SINI */}
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">

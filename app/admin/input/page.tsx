@@ -38,6 +38,9 @@ export default function AdminBidangInput() {
   // 1. INISIALISASI DENGAN STRING KOSONG (Agar tidak error saat Prerender)
   const [selectedTahun, setSelectedTahun] = useState("");
 
+  // 2. STATE UNTUK MENYIMPAN TAHUN TERSEDIA
+  const [tahunTersedia, setTahunTersedia] = useState<string[]>([]);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTarget, setSelectedTarget] = useState<MasterData | null>(null);
   const [bulanAktif, setBulanAktif] = useState("");
@@ -54,15 +57,12 @@ export default function AdminBidangInput() {
   const catatanKey = `catatan_bulanan_bidang${bidangNum}`;
   const namaBidang = getNamaBidang(bidangId);
 
-  // 2. TAMBAHKAN USE-EFFECT INI UNTUK MENGISI TAHUN SETELAH KOMPONEN DIMUAT
+  // 3. TAMBAHKAN USE-EFFECT UNTUK MENGISI TAHUN & DAFTAR TAHUN SETELAH MOUNT
   useEffect(() => {
-    // Hanya jalan di client-side setelah mount
-    setSelectedTahun(new Date().getFullYear().toString());
+    const currentYear = new Date().getFullYear();
+    setSelectedTahun(currentYear.toString());
+    setTahunTersedia([currentYear.toString(), (currentYear - 1).toString()]);
   }, []);
-
-  // Array Tahun (Tahun ini & Tahun lalu) - aman karena hanya dieksekusi jika selectedTahun ada isinya
-  const tahunIni = new Date().getFullYear();
-  const tahunTersedia = [tahunIni.toString(), (tahunIni - 1).toString()];
 
   useEffect(() => {
     // Jangan jalankan fetch data jika selectedTahun masih kosong
@@ -80,6 +80,7 @@ export default function AdminBidangInput() {
     const masterData = localStorage.getItem("master_program");
     if (masterData) {
       const parsedMaster: MasterData[] = JSON.parse(masterData);
+      // Filter data master untuk bidang ini
       const targetBidang = parsedMaster.filter(
         (item) =>
           item.bidang_id === bId &&
@@ -90,7 +91,7 @@ export default function AdminBidangInput() {
       setDaftarTarget(targetBidang);
     }
 
-    // DATA REALISASI DISIMPAN PER TAHUN
+    // Ambil data riwayat & catatan berdasarkan tahun yang dipilih
     const savedRiwayat = localStorage.getItem(`${realisasiKey}_${selectedTahun}`);
     if (savedRiwayat) setRiwayat(JSON.parse(savedRiwayat));
     else setRiwayat([]);
@@ -104,7 +105,7 @@ export default function AdminBidangInput() {
     
   }, [router, selectedTahun, realisasiKey, catatanKey]);
 
-  // Cek kunci dengan tahun yang dipilih
+  // Cek kunci periode
   const isBulanLocked = (namaBulan: string) => {
     if (!selectedTahun) return false;
     return cekBulanTerkunci(namaBulan, lockedPeriods, selectedTahun);
@@ -158,7 +159,6 @@ export default function AdminBidangInput() {
     }
 
     setRiwayat(updatedRiwayat);
-    // SIMPAN DENGAN KEY TAHUN
     localStorage.setItem(`${realisasiKey}_${selectedTahun}`, JSON.stringify(updatedRiwayat));
 
     const logBaru = {
@@ -187,7 +187,6 @@ export default function AdminBidangInput() {
     }
 
     setCatatanBulanan(updated);
-    // SIMPAN DENGAN KEY TAHUN
     localStorage.setItem(`${catatanKey}_${selectedTahun}`, JSON.stringify(updated));
 
     const logBaru = {
@@ -258,7 +257,7 @@ export default function AdminBidangInput() {
 
       <main className="max-w-[1400px] mx-auto p-6 mt-4">
         
-        {/* FITUR BARU: DROPDOWN PILIH TAHUN */}
+        {/* DROPDOWN PILIH TAHUN */}
         <div className="mb-6 flex justify-between items-center bg-gray-50 p-4 border border-gray-200 rounded-lg">
           <div>
             <h2 className="text-lg font-bold text-gray-800">Periode Laporan</h2>
@@ -270,12 +269,16 @@ export default function AdminBidangInput() {
               value={selectedTahun}
               onChange={(e) => setSelectedTahun(e.target.value)}
               className="border border-gray-300 rounded-md px-4 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer bg-white"
-              disabled={!selectedTahun} // Disable sebentar sebelum tahun terisi
+              disabled={!selectedTahun}
             >
-              {!selectedTahun && <option value="">Memuat...</option>}
-              {tahunTersedia.map((th) => (
-                <option key={th} value={th}>{th}</option>
-              ))}
+              {/* PERBAIKAN: Render opsi fallback yang sama persis antara Server & Client */}
+              {tahunTersedia.length === 0 ? (
+                <option value="">Memuat tahun...</option>
+              ) : (
+                tahunTersedia.map((th) => (
+                  <option key={th} value={th}>{th}</option>
+                ))
+              )}
             </select>
           </div>
         </div>

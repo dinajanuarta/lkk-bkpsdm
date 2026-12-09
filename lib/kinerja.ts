@@ -130,22 +130,32 @@ export const hitungKinerja = (
       perItem[p.id] = gabung(anak);
     });
 
-  // 4) Urusan = gabungan program pada urusan tersebut (semua bidang)
+  // 4) Urusan = KOSONGKAN (0) agar diisi manual lewat tombol Edit
   const perUrusan: Record<string, Kinerja> = {};
   DAFTAR_URUSAN.forEach(u => {
-    const anak = data
-      .filter(d => d.tipe === "program" && cariUrusanId(d) === u.id)
-      .map(p => perItem[p.id])
-      .filter(Boolean);
-    perUrusan[u.id] = gabung(anak, true);
+    perUrusan[u.id] = {
+      targetAnggaran: 0,
+      realisasiAnggaran: 0,
+      targetVolume: null,
+      realisasiVolume: null,
+      satuan: "",
+      persenKeuangan: 0,
+      persenOutput: 0,
+      adaData: false,
+    };
   });
 
-  // 5) Total = gabungan seluruh program (anggaran dijumlahkan, % output = rata-rata seluruh program sesuai pedoman RINCIAN L71)
-  const semuaProgram = data
-    .filter(d => d.tipe === "program")
-    .map(p => perItem[p.id])
-    .filter(Boolean);
-  const total = gabung(semuaProgram);
+  // 5) Total = KOSONGKAN (0) agar diisi manual lewat tombol Edit
+  const total: Kinerja = {
+    targetAnggaran: 0,
+    realisasiAnggaran: 0,
+    targetVolume: 100,
+    realisasiVolume: 0,
+    satuan: "%",
+    persenKeuangan: 0,
+    persenOutput: 0,
+    adaData: false,
+  };
 
   return { perItem, perUrusan, total };
 };

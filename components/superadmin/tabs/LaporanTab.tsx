@@ -19,7 +19,7 @@ interface LaporanTabProps {
   setFilterBidang: (val: string) => void;
   getRealisasiByPeriode: (targetId: string) => RealisasiItem[];
   selectedTahun: string;
-  setSelectedTahun: (val: string) => void; // <-- TAMBAHAN: Fungsi untuk ubah tahun
+  setSelectedTahun: (val: string) => void;
 }
 
 export default function LaporanTab({
@@ -32,18 +32,16 @@ export default function LaporanTab({
   setFilterBidang,
   getRealisasiByPeriode,
   selectedTahun,
-  setSelectedTahun, // <-- TAMBAHAN
+  setSelectedTahun,
 }: LaporanTabProps) {
   const sortByKode = (a: MasterData, b: MasterData) =>
     a.kode.localeCompare(b.kode, undefined, { numeric: true, sensitivity: "base" });
 
-  // Daftar Tahun (Tahun ini & Tahun lalu)
   const tahunTersedia = [
     new Date().getFullYear().toString(),
     (new Date().getFullYear() - 1).toString(),
   ];
 
-  // Filter data sesuai Bidang yang dipilih (mendukung Program/Kegiatan lintas bidang)
   const filteredData = React.useMemo(() => {
     if (!filterBidang) return dataList;
 
@@ -98,9 +96,6 @@ export default function LaporanTab({
       maximumFractionDigits: 2,
     });
 
-  // ============================================================
-  // PENJELASAN REALISASI FISIK & CATATAN EVALUASI DARI INPUT BIDANG
-  // ============================================================
   const getPenjelasanFisik = (itemId: string): string => {
     const items = getRealisasiByPeriode(itemId).filter(
       (r) => r.penjelasanFisik && r.penjelasanFisik.trim() !== ""
@@ -169,7 +164,6 @@ export default function LaporanTab({
     year: "numeric",
   });
 
-  // Hitung Kinerja sesuai filter bidang & periode
   const kinerja = hitungKinerja(filteredData, (idSub) =>
     getRealisasiByPeriode(idSub).reduce((sum, r) => sum + Number(r.volume), 0)
   );
@@ -182,7 +176,6 @@ export default function LaporanTab({
   const totalPersenOutput = kinerja.total.persenOutput;
   const totalRataRata = rataBaris(kinerja.total);
 
-  // Penomoran hierarki (1, 1.1, 1.1.1) sesuai RINCIAN
   const nomorHierarki: Record<string, string> = {};
   sortedPrograms.forEach((p, i) => {
     const noP = String(i + 1);
@@ -217,19 +210,17 @@ export default function LaporanTab({
     { urusan: null, programs: sortedPrograms.filter((p) => !cariUrusanId(p)) },
   ].filter((g) => g.programs.length > 0);
 
-  // ============================================================
-  // DOWNLOAD EXCEL (Format RINCIAN + Sheet Per Bidang)
-  // ============================================================
+  // Excel Download Function (Dibiarkan tetap sama karena sudah bagus)
   const handleDownloadExcel = async () => {
     const ExcelJS = (await import("exceljs")).default;
     const workbook = new ExcelJS.Workbook();
 
     const FONT = "Arial";
     const COLOR = {
-      header: "FFB7DEE8",   // biru muda
-      nomor: "FFFFFF00",    // kuning terang
-      program: "FFF79646",  // oranye
-      kegiatan: "FFFDEADA", // peach muda
+      header: "FFB7DEE8",
+      nomor: "FFFFFF00",
+      program: "FFF79646",
+      kegiatan: "FFFDEADA",
       bidangHeader: "FFFAC090",
       bidangTotal: "FFD9D9D9",
       putih: "FFFFFFFF",
@@ -244,7 +235,6 @@ export default function LaporanTab({
       fgColor: { argb },
     });
 
-    // ---------- SHEET 1: RINCIAN (mengikuti struktur kolom A–O di pedoman Excel) ----------
     const sheetRincianName = bidangTerpilihObj
       ? `RINCIAN (${bidangTerpilihObj.nama.slice(0, 18)})`
       : "RINCIAN";
@@ -252,7 +242,7 @@ export default function LaporanTab({
       views: [{ showGridLines: false }],
     });
 
-    const TOTAL_COLS = 15; // A..O
+    const TOTAL_COLS = 15;
     ws.pageSetup = {
       paperSize: 9,
       orientation: "landscape",
@@ -263,11 +253,9 @@ export default function LaporanTab({
       printTitlesRow: "8:11",
     };
 
-    // Lebar kolom A–O
     const widths = [20, 6, 8, 34, 38, 18, 12, 18, 12, 12, 12, 12, 15, 24, 24];
     ws.columns = widths.map((width) => ({ width }));
 
-    // Row 1: Judul
     ws.mergeCells(1, 1, 1, 13);
     const title = ws.getCell(1, 1);
     title.value = "LAPORAN CAPAIAN PELAKSANAAN PROGRAM/KEGIATAN PERANGKAT DAERAH";
@@ -275,7 +263,6 @@ export default function LaporanTab({
     title.alignment = { horizontal: "center", vertical: "middle" };
     ws.getRow(1).height = 24;
 
-    // Row 3–6: Info Urusan, Unit Organisasi, Bulan, Tahun + Kotak Jumlah
     const infoRows: [string, string][] = [
       ["KODE BIDANG URUSAN", "5.03 KEPEGAWAIAN & 5.04 PENDIDIKAN DAN PELATIHAN"],
       [
@@ -324,7 +311,6 @@ export default function LaporanTab({
       }
     });
 
-    // Row 8–10: Header Tabel
     const H = 8;
     ws.getCell(H, 1).value = "KODE PROGRAM, KEGIATAN & SUB KEGIATAN";
     ws.getCell(H, 2).value = "NAMA PROGRAM, KEGIATAN & SUB KEGIATAN";
@@ -344,20 +330,18 @@ export default function LaporanTab({
     ws.getCell(H + 1, 11).value = "ANGGARAN/ KEUANGAN";
     ws.getCell(H + 1, 12).value = "OUTCOME/ OUTPUT";
 
-    // Merge header
-    ws.mergeCells(H, 1, H + 2, 1);   // Kode
-    ws.mergeCells(H, 2, H + 2, 4);   // Nama (B..D)
-    ws.mergeCells(H, 5, H + 2, 5);   // Indikator
-    ws.mergeCells(H, 6, H, 7);       // Target
-    ws.mergeCells(H, 8, H, 9);       // Realisasi
-    ws.mergeCells(H, 10, H + 2, 10); // Satuan
-    ws.mergeCells(H, 11, H, 12);     // Capaian
-    ws.mergeCells(H, 13, H + 2, 13); // Keterangan
-    ws.mergeCells(H, 14, H + 2, 14); // Penjelasan Keu
-    ws.mergeCells(H, 15, H + 2, 15); // Penjelasan Fisik
+    ws.mergeCells(H, 1, H + 2, 1);
+    ws.mergeCells(H, 2, H + 2, 4);
+    ws.mergeCells(H, 5, H + 2, 5);
+    ws.mergeCells(H, 6, H, 7);
+    ws.mergeCells(H, 8, H, 9);
+    ws.mergeCells(H, 10, H + 2, 10);
+    ws.mergeCells(H, 11, H, 12);
+    ws.mergeCells(H, 13, H + 2, 13);
+    ws.mergeCells(H, 14, H + 2, 14);
+    ws.mergeCells(H, 15, H + 2, 15);
     [6, 7, 8, 9, 11, 12].forEach((c) => ws.mergeCells(H + 1, c, H + 2, c));
 
-    // Row 11: Nomor kolom (1)–(8) sesuai RINCIAN
     const R_NUM = 11;
     ws.getCell(R_NUM, 1).value = "(1)";
     ws.mergeCells(R_NUM, 2, R_NUM, 4);
@@ -602,7 +586,6 @@ export default function LaporanTab({
       });
     });
 
-    // Baris JUMLAH TOTAL
     {
       const row = ws.addRow([
         "JUMLAH TOTAL",
@@ -628,7 +611,6 @@ export default function LaporanTab({
       row.getCell(9).numFmt = "0.00";
     }
 
-    // Faktor penghambat & upaya tindak lanjut
     const catatanLines: { text: string; bold: boolean }[] = [
       { text: "FAKTOR PENGHAMBAT KEBERHASILAN PENCAPAIAN KINERJA :", bold: true },
       ...faktorPenghambat.map((t, i) => ({ text: `${i + 1}. ${t}`, bold: false })),
@@ -650,7 +632,6 @@ export default function LaporanTab({
       }
     });
 
-    // Blok Tanda Tangan
     ws.addRow([" "]);
     const ttdLines: { text: string; bold?: boolean; underline?: boolean; height?: number }[] = [
       { text: `${PENANDA_TANGAN.kota}, ${tanggalCetak}` },
@@ -693,7 +674,6 @@ export default function LaporanTab({
       // gambar tidak tersedia
     }
 
-    // ---------- SHEET PER BIDANG (Format Rekapitulasi Bulanan seperti sheet SEKRETARIAT/PPI/dll) ----------
     const bidangToExport = filterBidang
       ? DAFTAR_BIDANG.filter((b) => b.id === filterBidang)
       : DAFTAR_BIDANG;
@@ -746,7 +726,6 @@ export default function LaporanTab({
       wsBid.getCell(5, 1).value = `${bIdx + 1}. BIDANG ${bidang.nama.toUpperCase()}`;
       wsBid.getCell(5, 1).font = { name: FONT, size: 10, bold: true };
 
-      // Header row 6–7
       wsBid.getCell(6, 1).value = "No";
       wsBid.getCell(6, 2).value = "Kode Rekening";
       wsBid.getCell(6, 3).value = "Sub Kegiatan";
@@ -836,7 +815,6 @@ export default function LaporanTab({
         if (c === 20) cell.numFmt = "0.00";
       }
 
-      // Catatan Bidang
       const mapBid = catatanPerBidang[bidang.id] || {};
       const blnKeys = semuaBulan
         ? BULAN_LIST.filter((b) => mapBid[b])
@@ -882,7 +860,6 @@ export default function LaporanTab({
     window.print();
   };
 
-  // ---------- Baris pratinjau sesuai format RINCIAN ----------
   const renderBarisUrusan = (urusan: Urusan) => {
     const k = kinerja.perUrusan[urusan.id];
     return (
@@ -997,7 +974,6 @@ export default function LaporanTab({
         }
       `}</style>
 
-      {/* Header Tombol Aksi & Filter */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 print:hidden">
         <div>
           <h3 className="text-lg font-bold text-gray-800">
@@ -1010,7 +986,6 @@ export default function LaporanTab({
 
         <div className="flex flex-wrap gap-2">
           
-          {/* DROPDOWN TAHUN BARU DITAMBAHKAN DI SINI */}
           <select
             value={selectedTahun}
             onChange={(e) => setSelectedTahun(e.target.value)}
@@ -1065,7 +1040,6 @@ export default function LaporanTab({
         </div>
       </div>
 
-      {/* Tabel Pratinjau (Format RINCIAN) */}
       <div className="bg-gray-200 p-4 md:p-6 rounded border overflow-x-auto flex justify-center print:bg-white print:p-0 print:border-0 print:overflow-visible print:block">
         <div
           id="report-preview"
@@ -1217,7 +1191,6 @@ export default function LaporanTab({
                   ))
                 )}
 
-                {/* JUMLAH TOTAL */}
                 <tr className="bg-[#B7DEE8] font-bold">
                   <td colSpan={4} className="border border-black p-1 text-right">
                     JUMLAH TOTAL
@@ -1251,7 +1224,6 @@ export default function LaporanTab({
             </table>
           </div>
 
-          {/* Faktor penghambat & upaya tindak lanjut */}
           <div className="border border-black border-t-0 p-1.5 text-[9px] space-y-1">
             <p className="font-bold">FAKTOR PENGHAMBAT KEBERHASILAN PENCAPAIAN KINERJA :</p>
             {faktorPenghambat.map((t, i) => (
@@ -1269,7 +1241,6 @@ export default function LaporanTab({
             ))}
           </div>
 
-          {/* Tanda tangan */}
           <div className="flex justify-end mt-6 text-[10px] print:break-inside-avoid">
             <div className="w-80">
               <p>

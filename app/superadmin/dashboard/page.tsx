@@ -89,13 +89,9 @@ export default function SuperAdminDashboard() {
   const router = useRouter();
   const { toasts, showToast, dismissToast } = useToast();
 
-  // State User Login
   const [currentUser, setCurrentUserState] = useState<CurrentUser | null>(null);
-
-  // State Navigasi
   const [activeTab, setActiveTab] = useState("beranda");
 
-  // State Data Utama
   const [dataList, setDataList] = useState<MasterData[]>([]);
   const [logList, setLogList] = useState<ActivityLog[]>([]);
   const [riwayatRealisasi, setRiwayatRealisasi] = useState<RealisasiItem[]>([]);
@@ -103,12 +99,10 @@ export default function SuperAdminDashboard() {
   const [adminList, setAdminList] = useState<AkunAdmin[]>([]);
   const [lockedPeriods, setLockedPeriods] = useState<string[]>([]);
 
-  // State Filter
   const [filterBidang, setFilterBidang] = useState("");
   const [filterBulan, setFilterBulan] = useState("Semua"); 
   const [selectedTahun, setSelectedTahun] = useState("2026");
 
-  // State Popup Konfirmasi (Logout & Toggle Status Akun)
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [confirmToggleAkun, setConfirmToggleAkun] = useState<AkunAdmin | null>(null);
@@ -127,11 +121,9 @@ export default function SuperAdminDashboard() {
     const allRealisasi: RealisasiItem[] = [];
     const allCatatan: Record<string, CatatanBulananMap> = {};
     for (let i = 1; i <= 5; i++) {
-      // PERUBAHAN: Ambil data realisasi berdasarkan tahun yang dipilih
       const savedR = localStorage.getItem(`realisasi_bidang${i}_${selectedTahun}`);
       if (savedR) allRealisasi.push(...JSON.parse(savedR));
 
-      // PERUBAHAN: Ambil data catatan berdasarkan tahun yang dipilih
       const savedC = localStorage.getItem(`catatan_bulanan_bidang${i}_${selectedTahun}`);
       if (savedC) allCatatan[`BID${String(i).padStart(3, "0")}`] = JSON.parse(savedC);
     }
@@ -148,11 +140,10 @@ export default function SuperAdminDashboard() {
 
     const savedLocked = localStorage.getItem("locked_periods");
     if (savedLocked) setLockedPeriods(JSON.parse(savedLocked));
-  }, [activeTab, selectedTahun]); // <-- selectedTahun ditambahkan agar data ter-refresh saat tahun diubah
+  }, [activeTab, selectedTahun]);
 
   const getNamaBidang = (id: string) => DAFTAR_BIDANG.find(b => b.id === id)?.nama || id;
 
-  // Filter Realisasi by Bulan
   const getRealisasiByPeriode = (targetId: string) => {
     if (filterBulan === "Semua") {
       return riwayatRealisasi.filter(r => r.target_id === targetId);
@@ -168,18 +159,15 @@ export default function SuperAdminDashboard() {
     localStorage.setItem("master_program", JSON.stringify(list));
   };
 
-  // Mengisi data contoh saat Master Data masih kosong
   const handleIsiDataAwal = (data: MasterData[]) => {
     simpanMaster(data);
   };
 
-  // Tambah program / kegiatan / sub kegiatan / indikator
   const handleTambah = (p: TambahPayload) => {
     const stempel = Date.now();
     const baru: MasterData[] = [];
     const ditambahkan: string[] = [];
 
-    // Tambah Indikator baru di bawah Sub Kegiatan tertentu
     if (p.indikatorBaru) {
       const subParent = dataList.find((d) => d.id === p.indikatorBaru!.subkegiatanId);
       if (subParent) {
@@ -194,7 +182,7 @@ export default function SuperAdminDashboard() {
           targetVolume: p.indikatorBaru.targetVolume,
           satuan: p.indikatorBaru.satuan,
           targetAnggaran: p.indikatorBaru.targetAnggaran,
-          realisasiAnggaran: "0",
+          realisasiAnggaran: p.indikatorBaru.realisasiAnggaran || "0",
           isLocked: true,
           isActive: true,
         });
@@ -257,7 +245,7 @@ export default function SuperAdminDashboard() {
         targetVolume: p.subBaru.targetVolume,
         satuan: p.subBaru.satuan,
         targetAnggaran: p.subBaru.targetAnggaran,
-        realisasiAnggaran: "0",
+        realisasiAnggaran: p.subBaru.realisasiAnggaran || "0",
         isLocked: true,
         isActive: true,
       });
@@ -270,7 +258,6 @@ export default function SuperAdminDashboard() {
     showToast("success", `Berhasil menambahkan ${ditambahkan.join(", ")}!`);
   };
 
-  // Edit satu item (kode, nama, indikator, dan target untuk sub kegiatan / indikator)
   const handleEdit = (id: string, payload: EditPayload) => {
     const diperbarui = dataList.map(item =>
       item.id !== id
@@ -280,27 +267,26 @@ export default function SuperAdminDashboard() {
             kode: payload.kode,
             nama: payload.nama,
             indikator: payload.indikator,
-            ...(item.tipe === "subkegiatan" || item.tipe === "indikator"
-              ? {
-                  targetVolume: payload.targetVolume ?? item.targetVolume,
-                  satuan: payload.satuan ?? item.satuan,
-                  targetAnggaran: payload.targetAnggaran ?? item.targetAnggaran,
-                }
-              : {}),
+            targetVolume: payload.targetVolume ?? item.targetVolume,
+            satuan: payload.satuan ?? item.satuan,
+            targetAnggaran: payload.targetAnggaran ?? item.targetAnggaran,
+            realisasiAnggaran: payload.realisasiAnggaran ?? item.realisasiAnggaran,
           }
     );
-    simpanMaster(hitungUlangTotal(diperbarui));
+
+    // Simpan tanpa menghitung ulang anggaran agar nilai realisasi tidak tertimpa
+    setDataList(diperbarui);
+    localStorage.setItem("master_program", JSON.stringify(diperbarui));
+    
     showToast("success", "Data berhasil diperbarui!");
   };
 
-  // Hapus permanen satu item yang belum digunakan (tanpa cascading delete)
   const handleHapusPermanen = (id: string) => {
     const updatedList = dataList.filter(item => item.id !== id);
     simpanMaster(hitungUlangTotal(updatedList));
     showToast("success", "Data berhasil dihapus secara permanen.");
   };
 
-  // Nonaktifkan / Aktifkan data master (soft delete)
   const handleToggleActiveMaster = (id: string, nextActive: boolean) => {
     const updatedList = dataList.map(item =>
       item.id === id ? { ...item, isActive: nextActive } : item
@@ -314,7 +300,6 @@ export default function SuperAdminDashboard() {
     );
   };
 
-  // Manajemen Akun Admin
   const handleSimpanAkun = (form: FormAkun, editId: string | null) => {
     let updatedAdmins: AkunAdmin[];
 
@@ -356,7 +341,6 @@ export default function SuperAdminDashboard() {
     localStorage.setItem("admin_list", JSON.stringify(updatedAdmins));
   };
 
-  // Buka popup konfirmasi aktif/nonaktif akun
   const handleToggleStatus = (adm: AkunAdmin) => {
     setConfirmToggleAkun(adm);
   };
@@ -378,7 +362,6 @@ export default function SuperAdminDashboard() {
     setConfirmToggleAkun(null);
   };
 
-  // Penguncian Periode
   const toggleLockPeriod = (bulan: string) => {
     const monthIndex = (BULAN_LIST as readonly string[]).indexOf(bulan) + 1;
     const periodKey = `${selectedTahun}-${monthIndex.toString().padStart(2, '0')}`;
@@ -409,7 +392,6 @@ export default function SuperAdminDashboard() {
     );
   };
 
-  // Simpan Profil Super Admin
   const handleSaveProfile = (updates: {
     nama: string;
     nip: string;
@@ -421,13 +403,11 @@ export default function SuperAdminDashboard() {
     showToast("success", "Profil Super Admin berhasil diperbarui!");
   };
 
-  // Reset Password Super Admin
   const handleResetPassword = (newPassword: string) => {
     resetSuperAdminPassword(newPassword);
     showToast("success", "Password Super Admin berhasil direset!");
   };
 
-  // Proses Logout setelah konfirmasi
   const handleConfirmLogout = () => {
     setIsLoggingOut(true);
     clearCurrentUser();
@@ -439,14 +419,12 @@ export default function SuperAdminDashboard() {
     <div className="min-h-screen bg-gray-100 font-sans flex">
       <ToastBanner toasts={toasts} onDismiss={dismissToast} />
 
-      {/* SIDEBAR */}
       <SuperAdminSidebar 
         activeTab={activeTab} 
         onTabChange={setActiveTab} 
         onLogout={() => setIsLogoutModalOpen(true)} 
       />
 
-      {/* KONTEN UTAMA */}
       <main className="flex-1 ml-64 p-8 print:ml-0 print:p-0">
         <SuperAdminHeader activeTab={activeTab} tahunAnggaran={selectedTahun} />
 
@@ -493,7 +471,7 @@ export default function SuperAdminDashboard() {
             setFilterBidang={setFilterBidang}
             getRealisasiByPeriode={getRealisasiByPeriode}
             selectedTahun={selectedTahun} 
-            setSelectedTahun={setSelectedTahun} // <-- INI YANG MEMBUAT DROPDOWN TAHUN BERFUNGSI
+            setSelectedTahun={setSelectedTahun}
           />
         )}
 
@@ -520,7 +498,6 @@ export default function SuperAdminDashboard() {
         )}
       </main>
 
-      {/* POPUP KONFIRMASI LOGOUT */}
       <ConfirmModal
         isOpen={isLogoutModalOpen}
         title="Konfirmasi Keluar"
@@ -533,7 +510,6 @@ export default function SuperAdminDashboard() {
         onCancel={() => setIsLogoutModalOpen(false)}
       />
 
-      {/* POPUP KONFIRMASI AKTIF/NONAKTIF AKUN */}
       <ConfirmModal
         isOpen={!!confirmToggleAkun}
         title={

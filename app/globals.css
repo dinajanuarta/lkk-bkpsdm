@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-@theme {
+/* Gunakan :root untuk variabel warna agar kompatibel */
+:root {
   /* PALET WARNA BARU (BIRU ELEKTRIK & PINK LEMBUT) */
   --color-brand-dark: #1D4ED8;    /* Biru Tua (Sidebar/Header) */
   --color-brand-main: #2563EB;    /* Biru Medium (Tombol) */
@@ -14,6 +15,14 @@
 body {
   background-color: var(--color-bg-body);
   color: var(--color-text-main);
+}
+
+/* =========================================
+   CSS UNTUK MENYEMBUNYIKAN IKON MATA BAWAAN BROWSER
+   ========================================= */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none !important;
 }
 
 /* =========================================

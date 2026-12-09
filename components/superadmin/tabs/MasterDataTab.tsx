@@ -17,23 +17,14 @@ interface MasterDataTabProps {
   onEdit: (id: string, payload: EditPayload) => void;
   onHapusPermanen: (id: string) => void;
   onToggleActive: (id: string, nextActive: boolean) => void;
-  // Dipakai sekali bila data masih kosong, untuk mengisi data contoh
   onIsiDataAwal: (data: MasterData[]) => void;
   onNotify?: (type: "success" | "error" | "warning" | "info", message: string) => void;
 }
 
-// DATA DUMMY (SUDAH DIKUNCI isLocked: true)
 const DUMMY_DATA: MasterData[] = [
-  { id: "P1", parent_id: null, bidang_id: "BID001", urusan_id: "5.03", tipe: "program", kode: "5.03.01", nama: "PROGRAM PENUNJANG URUSAN PEMERINTAHAN DAERAH KABUPATEN/KOTA", indikator: "Persentase capaian kinerja perangkat daerah", targetVolume: "100", satuan: "%", targetAnggaran: "10733889254", realisasiAnggaran: "8031353103", isLocked: true, isActive: true },
+  { id: "P1", parent_id: null, bidang_id: "BID001", urusan_id: "5.03", tipe: "program", kode: "5.03.01", nama: "PROGRAM PENUNJANG URUSAN PEMERINTAHAN DAERAH KABUPATEN/KOTA", indikator: "Persentase capaian kinerja perangkat daerah", targetVolume: "0", satuan: "-", targetAnggaran: "0", realisasiAnggaran: "0", isLocked: true, isActive: true },
   { id: "K1", parent_id: "P1", bidang_id: "BID001", tipe: "kegiatan", kode: "5.03.01", nama: "Perencanaan, Penganggaran, dan Evaluasi Kinerja Perangkat Daerah", indikator: "Persentase Perencanaan, Penganggaran, dan Evaluasi Kinerja yang Tertib", targetVolume: "0", satuan: "-", targetAnggaran: "0", realisasiAnggaran: "0", isLocked: true, isActive: true },
-  { id: "S1", parent_id: "K1", bidang_id: "BID001", tipe: "subkegiatan", kode: "5.03.01.2.01.0001", nama: "Penyusunan Dokumen Perencanaan Perangkat Daerah", indikator: "Jumlah Dokumen Perencanaan Perangkat Daerah", targetVolume: "2", satuan: "Dokumen", targetAnggaran: "485200000", realisasiAnggaran: "412420000", isLocked: true, isActive: true },
-  { id: "S2", parent_id: "K1", bidang_id: "BID001", tipe: "subkegiatan", kode: "5.03.01.2.01.0006", nama: "Koordinasi dan Penyusunan Laporan Capaian Kinerja dan Ikhtisar Realisasi Kinerja SKPD", indikator: "Jumlah Laporan Capaian Kinerja dan Ikhtisar Realisasi Kinerja SKPD", targetVolume: "4", satuan: "Laporan", targetAnggaran: "275000000", realisasiAnggaran: "206250000", isLocked: true, isActive: true },
-  { id: "S3", parent_id: "K1", bidang_id: "BID001", tipe: "subkegiatan", kode: "5.03.01.2.01.0007", nama: "Evaluasi Kinerja Perangkat Daerah", indikator: "Jumlah Laporan Evaluasi Kinerja Perangkat Daerah", targetVolume: "4", satuan: "Laporan", targetAnggaran: "198400000", realisasiAnggaran: "148800000", isLocked: true, isActive: true },
-  { id: "S4", parent_id: "K1", bidang_id: "BID001", tipe: "subkegiatan", kode: "5.03.01.2.01.0008", nama: "Penyelenggaraan Walidata Pendukung Statistik Sektoral Daerah", indikator: "Jumlah Dokumen Hasil Penyelenggaraan Walidata Pendukung Statistik Sektoral Daerah", targetVolume: "1", satuan: "Buku", targetAnggaran: "520000000", realisasiAnggaran: "380000000", isLocked: true, isActive: true },
-  { id: "S5", parent_id: "K1", bidang_id: "BID001", tipe: "subkegiatan", kode: "5.03.01.2.01.0009", nama: "Pelaksanaan Pengumpulan Data Statistik Sektoral Daerah", indikator: "Jumlah Data Statistik Sektoral Daerah yang Telah Dikumpulkan dan Diproses Lingkup Perangkat Daerah", targetVolume: "1", satuan: "Data", targetAnggaran: "340500000", realisasiAnggaran: "315800000", isLocked: true, isActive: true },
-  { id: "K2", parent_id: "P1", bidang_id: "BID001", tipe: "kegiatan", kode: "5.03.01.2.02", nama: "Administrasi Keuangan Perangkat Daerah", indikator: "Persentase Administrasi Keuangan Perangkat Daerah yang Terkelola dengan Tertib dan Akuntabel", targetVolume: "0", satuan: "-", targetAnggaran: "0", realisasiAnggaran: "0", isLocked: true, isActive: true },
-  { id: "S6", parent_id: "K2", bidang_id: "BID001", tipe: "subkegiatan", kode: "5.03.01.2.02.0001", nama: "Penyediaan Gaji dan Tunjangan ASN", indikator: "Jumlah Orang yang Menerima Gaji dan Tunjangan ASN", targetVolume: "12", satuan: "Bulan", targetAnggaran: "8914789254", realisasiAnggaran: "6568083103", isLocked: true, isActive: true },
-  { id: "S7", parent_id: "K2", bidang_id: "BID001", tipe: "subkegiatan", kode: "5.03.01.2.02.0003", nama: "Pelaksanaan Penatausahaan dan Pengujian/Verifikasi Keuangan SKPD", indikator: "Jumlah Dokumen Penatausahaan dan Pengujian/Verifikasi Keuangan SKPD", targetVolume: "1", satuan: "Dokumen", targetAnggaran: "0", realisasiAnggaran: "0", isLocked: true, isActive: true },
+  { id: "S1", parent_id: "K1", bidang_id: "BID001", tipe: "subkegiatan", kode: "5.03.01.2.01.0001", nama: "Penyusunan Dokumen Perencanaan Perangkat Daerah", indikator: "Jumlah Dokumen Perencanaan Perangkat Daerah", targetVolume: "0", satuan: "-", targetAnggaran: "0", realisasiAnggaran: "0", isLocked: true, isActive: true },
 ];
 
 const KUNCI_TABEL = "master_tabel_terpilih";
@@ -177,25 +168,22 @@ export default function MasterDataTab({
   });
   const [pesanSimpan, setPesanSimpan] = useState("");
 
-  // Modal Tambah / Edit
   const [modal, setModal] = useState<{
     mode: "tambah" | "edit";
     item?: MasterData;
     key: number;
   } | null>(null);
 
-  // Modal Kelola Semua Data Master
   const [isKelolaModalOpen, setIsKelolaModalOpen] = useState(false);
 
-  // Popup Konfirmasi Delete / Nonaktifkan / Aktifkan
   const [confirmTarget, setConfirmTarget] = useState<{
     item: MasterData;
     action: "delete" | "deactivate" | "activate";
     reasons: string[];
   } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [editUrusan, setEditUrusan] = useState<{ id: string; target: string; realisasi: string } | null>(null);
 
-  // Cek apakah Program/Kegiatan relevan untuk bidang yang dipilih (mendukung lintas bidang sesuai pedoman RINCIAN)
   const kegiatanCocokBidang = (keg: MasterData): boolean => {
     if (!selectedBidang) return true;
     const subs = currentData.filter(
@@ -214,7 +202,6 @@ export default function MasterDataTab({
     return prog.bidang_id === selectedBidang;
   };
 
-  // Pilihan dropdown hanya menampilkan data AKTIF (isActive !== false)
   const programs = currentData.filter(
     d =>
       d.tipe === "program" &&
@@ -259,7 +246,6 @@ export default function MasterDataTab({
     return induk.tipe === "program" ? induk : currentData.find(x => x.id === induk.parent_id);
   };
 
-  // Kandidat indikator yang akan disimpan ke tabel
   const kandidat = currentData.filter(d => {
     if (d.isActive === false) return false;
     if (selectedBidang) {
@@ -292,13 +278,19 @@ export default function MasterDataTab({
   const kandidatBaru = kandidat.filter(d => !idTersimpan.includes(d.id));
   const namaBidang = (id: string) => DAFTAR_BIDANG.find(b => b.id === id)?.nama ?? id;
 
+  const isAdaPilihan = 
+    selectedUrusanId !== "" && 
+    selectedProgramId !== "" && 
+    selectedKegiatanId !== "" && 
+    selectedSubkegiatanId !== "" && 
+    selectedIndikatorId !== "";
+
   const kinerja = hitungKinerja(currentData, (idSub) =>
     riwayatRealisasi
       .filter(r => r.target_id === idSub)
       .reduce((sum, r) => sum + Number(r.volume), 0)
   );
 
-  // Tabel tetap menampilkan data yang pernah disimpan termasuk data nonaktif agar riwayat tidak hilang
   const idTampil = new Set<string>(idTersimpan);
   idTersimpan.forEach(id => {
     let induk = currentData.find(x => x.id === currentData.find(d => d.id === id)?.parent_id);
@@ -309,7 +301,6 @@ export default function MasterDataTab({
     }
   });
 
-  // Susun baris: urusan → program → kegiatan → sub kegiatan → (indikator tambahan bila ada)
   const baris: BarisTabel[] = [];
   const programTampil = currentData.filter(d => d.tipe === "program" && idTampil.has(d.id)).sort(urutKode);
   [...DAFTAR_URUSAN.map(u => u.id), ""].forEach(idUrusan => {
@@ -339,7 +330,6 @@ export default function MasterDataTab({
   });
   const jumlahIndikator = baris.filter(b => b.jenis === "item").length;
 
-  // Nomor urut hierarki (1, 1.1, 1.1.1)
   const nomorItem: Record<string, string> = {};
   [...DAFTAR_URUSAN.map(u => u.id), ""].forEach(idUrusan => {
     currentData
@@ -377,10 +367,22 @@ export default function MasterDataTab({
   };
 
   const simpanKeTabel = () => {
-    if (kandidatBaru.length === 0) return;
+    if (kandidatBaru.length === 0 || !isAdaPilihan) return;
+    
     simpanDaftar([...idTersimpan, ...kandidatBaru.map(d => d.id)]);
     setPesanSimpan(`✓ ${kandidatBaru.length} indikator disimpan ke tabel.`);
     onNotify?.("success", `${kandidatBaru.length} indikator berhasil disimpan ke tabel.`);
+
+    setSelectedUrusanId("");
+    setSelectedProgramId("");
+    setSelectedKegiatanId("");
+    setSelectedSubkegiatanId("");
+    setSelectedIndikatorId("");
+    setDropdownTerbuka(null);
+
+    setTimeout(() => {
+      setPesanSimpan("");
+    }, 3000);
   };
 
   const turunanDari = (id: string): string[] => {
@@ -394,7 +396,6 @@ export default function MasterDataTab({
     onNotify?.("info", "Baris dikeluarkan dari tampilan tabel (data master tetap tersimpan).");
   };
 
-  // ---------- Penanganan Delete / Nonaktifkan dengan Cek Relasi ----------
   const handleRequestDelete = (item: MasterData) => {
     const relasi = cekRelasiMasterData(item, currentData, riwayatRealisasi);
     setConfirmTarget({
@@ -474,7 +475,6 @@ export default function MasterDataTab({
 
   const toggle = (kunci: string) => setDropdownTerbuka(prev => (prev === kunci ? null : kunci));
 
-  // ---- Opsi untuk tiap dropdown (hanya data aktif) ----
   const opsiBidang: Opsi[] = DAFTAR_BIDANG.map(b => ({ value: b.id, judul: b.nama }));
   const opsiUrusan: Opsi[] = DAFTAR_URUSAN.map(u => ({ value: u.id, judul: `${u.id} - ${u.nama}` }));
   const opsiProgram: Opsi[] = programs.map(p => ({ value: p.id, judul: `${p.kode} - ${p.nama}`, keterangan: p.indikator }));
@@ -486,7 +486,6 @@ export default function MasterDataTab({
     keterangan: `Target: ${ind.targetVolume} ${ind.satuan} · Pagu: Rp ${formatAngka(ind.targetAnggaran)}`,
   }));
 
-  // ---- Nilai awal popup Tambah mengikuti pilihan yang sedang aktif ----
   const programAktif = currentData.find(p => p.id === selectedProgramId);
   const urusanDefault = selectedUrusanId || (programAktif ? cariUrusanId(programAktif) : "");
   const defaults = {
@@ -500,7 +499,6 @@ export default function MasterDataTab({
   return (
     <div className="space-y-6 max-w-[1600px] mx-auto pb-20 text-slate-800">
 
-      {/* HEADER HALAMAN */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
           <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
@@ -536,7 +534,6 @@ export default function MasterDataTab({
         </div>
       </div>
 
-      {/* HIERARKI PERENCANAAN */}
       <div className="bg-white p-6 rounded-xl border border-slate-200/80 shadow-xs">
         <h3 className="text-base font-bold text-slate-900">Hierarki perencanaan</h3>
         <p className="text-xs text-slate-500 mt-0.5 pb-4 border-b border-slate-100">
@@ -652,32 +649,30 @@ export default function MasterDataTab({
           />
         </div>
 
-        {/* Simpan pilihan ke tabel */}
         <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <p className={`text-xs ${pesanSimpan ? "text-emerald-600 font-semibold" : "text-slate-500"}`}>
             {pesanSimpan ||
-              (kandidatBaru.length > 0
-                ? `${kandidatBaru.length} indikator siap disimpan ke tabel.`
-                : kandidat.length > 0
-                  ? "Semua indikator pada pilihan ini sudah ada di tabel."
-                  : "Pilih bidang hingga indikator, lalu simpan ke tabel.")}
+              (!isAdaPilihan 
+                ? "Pilih Bidang, Urusan, Program, Kegiatan, Sub Kegiatan, dan Indikator terlebih dahulu." 
+                : kandidatBaru.length > 0
+                  ? `${kandidatBaru.length} indikator siap disimpan ke tabel.`
+                  : "Indikator ini sudah ada di tabel.")}
           </p>
           <button
             type="button"
             onClick={simpanKeTabel}
-            disabled={kandidatBaru.length === 0}
+            disabled={!isAdaPilihan || kandidatBaru.length === 0}
             className={`px-6 py-2.5 rounded-lg text-sm font-semibold text-white shadow-sm transition ${
-              kandidatBaru.length > 0
+              isAdaPilihan && kandidatBaru.length > 0
                 ? "bg-[#1D4ED8] hover:bg-[#2563EB] cursor-pointer"
                 : "bg-gray-400 cursor-not-allowed"
             }`}
           >
-            Simpan{kandidatBaru.length > 0 ? ` (${kandidatBaru.length})` : ""}
+            Simpan{isAdaPilihan && kandidatBaru.length > 0 ? ` (${kandidatBaru.length})` : ""}
           </button>
         </div>
       </div>
 
-      {/* TABEL EVALUASI KINERJA */}
       <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
         <div className="px-5 py-4 bg-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-3">
@@ -700,7 +695,7 @@ export default function MasterDataTab({
                 <th rowSpan={2} className="border border-black p-1.5 align-middle">SATUAN</th>
                 <th colSpan={2} className="border border-black p-1.5">CAPAIAN KINERJA (%)</th>
                 <th rowSpan={2} className="border border-black p-1.5 align-middle">KETERANGAN/ RATA-RATA CAPAIAN KINERJA (%)</th>
-                <th rowSpan={3} className="border border-black p-1.5 align-middle w-[96px]">AKSI</th>
+                <th rowSpan={3} className="border border-black p-1.5 align-middle w-[60px]">AKSI</th>
               </tr>
               <tr className="bg-[#B7DEE8] text-black">
                 <th className="border border-black p-1.5">ANGGARAN (Rp)</th>
@@ -728,20 +723,44 @@ export default function MasterDataTab({
                 baris.map((b) => {
                   if (b.jenis === "urusan") {
                     const k = kinerja.perUrusan[b.urusan.id];
+                    // Ambil nilai manual dari localStorage
+                    const manual = localStorage.getItem(`urusan_manual_${b.urusan.id}`);
+                    const manualData = manual ? JSON.parse(manual) : null;
+                    
+                    // JIKA ADA DATA MANUAL, PAKAI ITU. JIKA TIDAK, PAKAI 0 (BUKAN DARI KALKULASI)
+                    const tAng = manualData ? Number(manualData.target) : 0;
+                    const rAng = manualData ? Number(manualData.realisasi) : 0;
+
                     return (
                       <tr key={`urusan-${b.urusan.id}`} className="bg-white font-bold align-top">
                         <td className="border border-black p-1.5 text-left">{b.urusan.id}</td>
                         <td className="border border-black p-1.5 text-left">{b.urusan.nama.toUpperCase()}</td>
                         <td className="border border-black p-1.5"></td>
-                        <td className="border border-black p-1.5 text-right tabular-nums">{formatAngka(k.targetAnggaran)}</td>
+                        <td className="border border-black p-1.5 text-right tabular-nums">{formatAngka(tAng)}</td>
                         <td className="border border-black p-1.5"></td>
-                        <td className="border border-black p-1.5 text-right tabular-nums">{formatAngka(k.realisasiAnggaran)}</td>
+                        <td className="border border-black p-1.5 text-right tabular-nums">{formatAngka(rAng)}</td>
                         <td className="border border-black p-1.5"></td>
                         <td className="border border-black p-1.5"></td>
-                        <td className="border border-black p-1.5 text-center tabular-nums">{desimal(k.persenKeuangan)}</td>
-                        <td className="border border-black p-1.5 text-center tabular-nums">{desimal(k.persenOutput)}</td>
-                        <td className="border border-black p-1.5 text-center tabular-nums">{desimal((k.persenKeuangan + k.persenOutput) / 2)}</td>
+                        <td className="border border-black p-1.5 text-center tabular-nums">{desimal(tAng > 0 ? (rAng/tAng)*100 : 0)}</td>
+                        <td className="border border-black p-1.5 text-center tabular-nums">{desimal(tAng > 0 ? (rAng/tAng)*100 : 0)}</td>
                         <td className="border border-black p-1.5"></td>
+                        
+                        <td className="border border-black p-1 text-center whitespace-nowrap bg-white font-normal">
+                          <button
+                            type="button"
+                            onClick={() => setEditUrusan({ 
+                              id: b.urusan.id, 
+                              target: String(tAng), 
+                              realisasi: String(rAng) 
+                            })}
+                            title="Edit Anggaran Urusan"
+                            className="p-1.5 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded-md transition cursor-pointer"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+                            </svg>
+                          </button>
+                        </td>
                       </tr>
                     );
                   }
@@ -789,33 +808,30 @@ export default function MasterDataTab({
                       <td className="border border-black p-1.5 text-center">{k.satuan}</td>
                       <td className="border border-black p-1.5 text-center tabular-nums">{desimal(k.persenKeuangan)}</td>
                       <td className="border border-black p-1.5 text-center tabular-nums">{desimal(k.persenOutput)}</td>
-                      <td className="border border-black p-1.5 text-center tabular-nums">{desimal((k.persenKeuangan + k.persenOutput) / 2)}</td>
+                      <td className="border border-black p-1.5"></td>
+                      
                       <td className="border border-black p-1 text-center whitespace-nowrap bg-white font-normal">
-                        <div className="inline-flex items-center justify-center gap-0.5">
+                        <div className="inline-flex items-center justify-center gap-1">
                           <button
                             type="button"
                             onClick={() => setModal({ mode: "edit", item, key: Date.now() })}
-                            title={`Edit ${isProgram ? "program" : isKegiatan ? "kegiatan" : isIndikator ? "indikator" : "sub kegiatan"}`}
-                            className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-md transition cursor-pointer"
+                            title={`Edit ${item.tipe}`}
+                            className="p-1.5 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded-md transition cursor-pointer"
                           >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" /></svg>
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+                            </svg>
                           </button>
+
                           <button
                             type="button"
                             onClick={() => lepasDariTabel(item.id)}
-                            title="Keluarkan dari tampilan tabel (data master tetap ada)"
-                            className="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-md transition cursor-pointer"
+                            title="Hapus dari tabel (data master tetap ada)"
+                            className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-md transition cursor-pointer"
                           >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleRequestDelete(item)}
-                            title={item.isActive === false ? "Data sudah nonaktif" : "Hapus / Nonaktifkan data master"}
-                            disabled={item.isActive === false}
-                            className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed rounded-md transition cursor-pointer"
-                          >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
                           </button>
                         </div>
                       </td>
@@ -824,11 +840,81 @@ export default function MasterDataTab({
                 })
               )}
             </tbody>
+
+            {baris.length > 0 && (
+              <tfoot>
+                <tr className="bg-[#B7DEE8] font-bold text-black border-t-2 border-black">
+                  <td colSpan={4} className="border border-black p-1.5 text-right">JUMLAH TOTAL</td>
+                  <td className="border border-black p-1.5 text-right tabular-nums">{formatAngka(kinerja.total.targetAnggaran)}</td>
+                  <td className="border border-black p-1.5 text-center tabular-nums">{desimal(100)}</td>
+                  <td className="border border-black p-1.5 text-right tabular-nums">{formatAngka(kinerja.total.realisasiAnggaran)}</td>
+                  <td className="border border-black p-1.5 text-center tabular-nums">{desimal(kinerja.total.persenOutput)}</td>
+                  <td className="border border-black p-1.5"></td>
+                  <td className="border border-black p-1.5 text-center tabular-nums">{desimal(kinerja.total.persenKeuangan)}</td>
+                  <td className="border border-black p-1.5 text-center tabular-nums">{desimal(kinerja.total.persenOutput)}</td>
+                  <td className="border border-black p-1.5 text-center tabular-nums">{desimal((kinerja.total.persenKeuangan + kinerja.total.persenOutput) / 2)}</td>
+                  <td className="border border-black p-1.5"></td>
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       </div>
 
-      {/* POPUP TAMBAH / EDIT */}
+      {editUrusan && (
+        <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+            <h3 className="text-lg font-bold text-slate-900">Edit Anggaran Urusan</h3>
+            <p className="text-xs text-slate-500">Urusan: {DAFTAR_URUSAN.find(u => u.id === editUrusan.id)?.nama}</p>
+            
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Target Anggaran (Rp)</label>
+              <input 
+                type="number" 
+                value={editUrusan.target} 
+                onChange={(e) => setEditUrusan({ ...editUrusan, target: e.target.value })} 
+                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Realisasi Anggaran (Rp)</label>
+              <input 
+                type="number" 
+                value={editUrusan.realisasi} 
+                onChange={(e) => setEditUrusan({ ...editUrusan, realisasi: e.target.value })} 
+                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-4">
+              <button 
+                type="button" 
+                onClick={() => setEditUrusan(null)} 
+                className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm hover:bg-slate-100 cursor-pointer"
+              >
+                Batal
+              </button>
+              <button 
+                type="button" 
+                onClick={() => {
+                  localStorage.setItem(`urusan_manual_${editUrusan.id}`, JSON.stringify({
+                    target: editUrusan.target,
+                    realisasi: editUrusan.realisasi
+                  }));
+                  onNotify?.("success", "Anggaran Urusan berhasil diperbarui!");
+                  setEditUrusan(null);
+                  window.location.reload(); 
+                }} 
+                className="px-5 py-2 rounded-lg bg-[#1D4ED8] hover:bg-[#2563EB] text-white text-sm font-semibold cursor-pointer"
+              >
+                Simpan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {modal && (
         <MasterDataModal
           key={modal.key}
@@ -842,7 +928,6 @@ export default function MasterDataTab({
         />
       )}
 
-      {/* POPUP KELOLA SEMUA DATA MASTER */}
       {isKelolaModalOpen && (
         <KelolaMasterDataModal
           allData={currentData}
@@ -853,7 +938,6 @@ export default function MasterDataTab({
         />
       )}
 
-      {/* POPUP KONFIRMASI DELETE / NONAKTIFKAN / AKTIFKAN */}
       <ConfirmModal
         isOpen={!!confirmTarget}
         title={
