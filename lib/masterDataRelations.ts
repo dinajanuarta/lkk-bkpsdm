@@ -7,12 +7,20 @@ export interface RelasiCheckResult {
   reasons: string[];
 }
 
-export const getDescendantIds = (parentId: string, dataList: MasterData[]): string[] => {
-  const children = dataList.filter((item) => item.parent_id === parentId);
-  let ids = children.map((c) => c.id);
-  children.forEach((c) => {
-    ids = [...ids, ...getDescendantIds(c.id, dataList)];
+export const getDescendantIds = (
+  parentId: string,
+  dataList: MasterData[]
+): string[] => {
+  const children = dataList.filter(
+    (item) => item.parent_id === parentId
+  );
+
+  let ids = children.map((child) => child.id);
+
+  children.forEach((child) => {
+    ids = [...ids, ...getDescendantIds(child.id, dataList)];
   });
+
   return ids;
 };
 
@@ -21,28 +29,36 @@ export const cekRelasiMasterData = (
   dataList: MasterData[],
   riwayatRealisasi: RealisasiItem[]
 ): RelasiCheckResult => {
-  const children = dataList.filter((d) => d.parent_id === item.id);
+  const children = dataList.filter(
+    (data) => data.parent_id === item.id
+  );
+
   const hasChildren = children.length > 0;
+
   const descendantIds = getDescendantIds(item.id, dataList);
   const allRelatedIds = [item.id, ...descendantIds];
 
-  const hasRiwayatRealisasi = riwayatRealisasi.some((r) => allRelatedIds.includes(r.target_id));
-  const hasRealisasiAnggaran = dataList
-    .filter((d) => allRelatedIds.includes(d.id))
-    .some((d) => Number(d.realisasiAnggaran || 0) > 0);
+  const hasRiwayatRealisasi = riwayatRealisasi.some(
+    (realisasi) => allRelatedIds.includes(realisasi.target_id)
+  );
 
-  const hasRealisasi = hasRiwayatRealisasi || hasRealisasiAnggaran;
+  const hasRealisasiAnggaran = dataList
+    .filter((data) => allRelatedIds.includes(data.id))
+    .some((data) => Number(data.realisasiAnggaran || 0) > 0);
+
+  const hasRealisasi =
+    hasRiwayatRealisasi || hasRealisasiAnggaran;
+
   const reasons: string[] = [];
 
-  if (hasChildren) {
-    reasons.push("memiliki data turunan di bawahnya");
-  }
   if (hasRealisasi) {
-    reasons.push("memiliki data realisasi kinerja atau riwayat laporan");
+    reasons.push(
+      "memiliki data realisasi kinerja atau riwayat laporan"
+    );
   }
 
   return {
-    isUsed: hasChildren || hasRealisasi,
+    isUsed: hasRealisasi,
     hasChildren,
     hasRealisasi,
     reasons,

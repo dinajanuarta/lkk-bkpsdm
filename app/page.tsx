@@ -2,13 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AdminAccount } from "@/types/lkk";
-import {
-  getAdminList,
-  getSuperAdminPassword,
-  getSuperAdminProfile,
-  setCurrentUser,
-} from "@/lib/auth";
+import { API_ENDPOINTS } from "../lib/api";
 import { Eye, EyeOff } from "lucide-react";
 
 export default function LoginPage() {
@@ -16,83 +10,102 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+
   const router = useRouter();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
+    setLoading(true);
 
-    const emailNormalized = email.trim().toLowerCase();
-    const superAdmin = getSuperAdminProfile();
-    const superAdminPass = getSuperAdminPassword();
+    try {
+      const response = await fetch(API_ENDPOINTS.login, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          email,
+          password,
+        }),
+      });
 
-    // Cek login Super Admin
-    const isSuperAdminMatch =
-      (emailNormalized === "superadmin@gmail.com" ||
-        emailNormalized === superAdmin.email.toLowerCase() ||
-        emailNormalized === superAdmin.username.toLowerCase()) &&
-      password === superAdminPass;
+      const result = await response.json();
 
-    if (isSuperAdminMatch) {
-      setCurrentUser(superAdmin);
-      router.push("/superadmin/dashboard");
-      return;
-    }
+      console.log("LOGIN FE:", {
+        email: result.user?.email,
+        role: result.user?.role,
+        tokenTersedia: !!result.token,
+      });
 
-    // Ambil daftar admin dari localStorage
-    const adminList: AdminAccount[] = getAdminList();
+      if (!response.ok) {
+        const pesanError =
+          result.errors?.email?.[0] ||
+          result.message ||
+          "Email atau password salah.";
 
-    // Cek apakah ada akun dengan email/username & password yang cocok
-    const foundAdmin = adminList.find(
-      (adm) =>
-        ((adm.email || "").toLowerCase() === emailNormalized ||
-          adm.username.toLowerCase() === emailNormalized) &&
-        adm.password === password
-    );
+        throw new Error(pesanError);
+      }
 
-    if (foundAdmin) {
-      if (foundAdmin.isActive === false) {
-        setError("Akun Anda telah dinonaktifkan. Hubungi Super Admin.");
+      // Pastikan Laravel mengirim token dan data pengguna
+      if (!result.token || !result.user) {
+        throw new Error("Data login dari server tidak lengkap.");
+      }
+
+      // Simpan token dan informasi pengguna
+      localStorage.setItem("lkk_token", result.token);
+      localStorage.setItem("lkk_user", JSON.stringify(result.user));
+
+      // Periksa apakah pengguna wajib mengganti password
+      if (result.wajib_ganti_password) {
+        router.push("/ganti-password");
         return;
       }
 
-      if (foundAdmin.wajibGantiPassword) {
-        localStorage.setItem("temp_user_email", foundAdmin.email || foundAdmin.username);
-        router.push("/ganti-password");
-      } else {
-        setCurrentUser({
-          id: foundAdmin.id,
-          nama: foundAdmin.nama || foundAdmin.username,
-          username: foundAdmin.username,
-          email: foundAdmin.email || foundAdmin.username,
-          nip: foundAdmin.nip,
-          role: "Admin Bidang",
-          bidang_id: foundAdmin.bidang_id || "BID001",
-          avatar: foundAdmin.avatar || "",
-          isActive: true,
-        });
+      // Arahkan berdasarkan role dari database Laravel
+      if (result.user.role === "super_admin") {
+        router.push("/superadmin/dashboard");
+      } else if (result.user.role === "admin_bidang") {
         router.push("/admin/input");
+      } else {
+        localStorage.removeItem("lkk_token");
+        localStorage.removeItem("lkk_user");
+
+        throw new Error("Role pengguna tidak dikenali.");
       }
-    } else {
-      setError("Email atau password salah!");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Tidak dapat terhubung ke server."
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
-  const isFormValid = email.trim() !== "" && password.trim() !== "";
+  const isFormValid =
+    email.trim() !== "" && password.trim() !== "";
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] relative overflow-hidden font-sans">
-      
+
       {/* Dekorasi Background */}
       <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-blue-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
       <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] bg-pink-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
 
       {/* Card Login */}
       <div className="relative z-10 bg-white p-10 rounded-2xl shadow-xl border border-gray-100 w-full max-w-md">
-        
+
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-extrabold text-[#1D4ED8] tracking-tight">Login Sistem LKK</h1>
-          <p className="text-sm text-gray-500 mt-2 font-medium">Silakan masuk dengan Email Anda</p>
+          <h1 className="text-3xl font-extrabold text-[#1D4ED8] tracking-tight">
+            Login Sistem LKK
+          </h1>
+          <p className="text-sm text-gray-500 mt-2 font-medium">
+            Silakan masuk dengan Email Anda
+          </p>
         </div>
 
         {error && (
@@ -102,9 +115,12 @@ export default function LoginPage() {
         )}
 
         <form onSubmit={handleLogin} className="space-y-5">
+
           {/* Input Email */}
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1.5">Email</label>
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">
+              Email
+            </label>
             <input
               type="email"
               value={email}
@@ -117,7 +133,9 @@ export default function LoginPage() {
 
           {/* Input Password */}
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1.5">Password</label>
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">
+              Password
+            </label>
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
@@ -131,12 +149,16 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-500 hover:text-gray-700 cursor-pointer"
-                aria-label={showPassword ? "Sembunyikan password" : "Lihat password"}
+                aria-label={
+                  showPassword
+                    ? "Sembunyikan password"
+                    : "Lihat password"
+                }
               >
                 {showPassword ? <Eye size={20} /> : <EyeOff size={20} />}
               </button>
             </div>
-            
+
             {/* TEKS KETERANGAN LUPA PASSWORD */}
             <p className="text-[11px] text-gray-500 mt-2 italic">
               * Lupa atau salah password? Silakan hubungi Super Admin untuk direset.
@@ -146,17 +168,17 @@ export default function LoginPage() {
           {/* Tombol Login */}
           <button
             type="submit"
-            disabled={!isFormValid}
+            disabled={!isFormValid || loading}
             className={`w-full font-bold py-3.5 rounded-lg shadow-md transition-all duration-200 mt-2 ${
-              isFormValid 
-                ? "bg-[#1D4ED8] text-white hover:bg-[#2563EB] cursor-pointer" 
+              isFormValid && !loading
+                ? "bg-[#1D4ED8] text-white hover:bg-[#2563EB] cursor-pointer"
                 : "bg-gray-300 text-gray-500 cursor-not-allowed"
             }`}
           >
-            Masuk
+            {loading ? "Memproses..." : "Masuk"}
           </button>
-        </form>
 
+        </form>
       </div>
     </div>
   );

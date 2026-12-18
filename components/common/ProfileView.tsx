@@ -2,12 +2,18 @@
 
 import { useState } from "react";
 import { CurrentUser } from "@/types/lkk";
-import { Eye, EyeOff } from "lucide-react"; // Import ikon mata
+import { Eye, EyeOff } from "lucide-react";
 
 interface ProfileViewProps {
   user: CurrentUser;
   onSaveProfile: (updates: { nama: string; nip: string; email: string }) => void;
-  onChangePassword?: (oldPass: string, newPass: string) => { ok: boolean; message: string };
+  onChangePassword?: (
+    oldPass: string,
+    newPass: string
+  ) => Promise<{
+    ok: boolean;
+    message: string;
+  }>;
   onResetPassword?: (newPass: string) => void;
 }
 
@@ -27,6 +33,7 @@ export default function ProfileView({
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   // State untuk ikon mata
   const [showOld, setShowOld] = useState(false);
@@ -39,26 +46,39 @@ export default function ProfileView({
     setIsEditing(false);
   };
 
-  const handleGantiPassword = (e: React.FormEvent) => {
+  const handleGantiPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage("");
 
     if (newPassword !== confirmPassword) {
       return setMessage("Password baru dan konfirmasi tidak cocok.");
     }
-    if (newPassword.length < 6) {
-      return setMessage("Password minimal 6 karakter.");
+
+    if (newPassword.length < 8) {
+      return setMessage("Password minimal 8 karakter.");
     }
 
+    if (isChangingPassword) return;
+
     if (onChangePassword) {
-      const res = onChangePassword(oldPassword, newPassword);
+      setIsChangingPassword(true);
+
+      try {
+        const res = await onChangePassword(oldPassword, newPassword);
+
       if (res.ok) {
-        setMessage("✅ Password berhasil diubah!");
+        setMessage("");
         setOldPassword("");
         setNewPassword("");
         setConfirmPassword("");
       } else {
         setMessage(res.message);
+      }
+
+      } catch {
+        setMessage("Terjadi kesalahan saat mengganti password.");
+      } finally {
+        setIsChangingPassword(false);
       }
     } else if (onResetPassword) {
       onResetPassword(newPassword);
@@ -183,30 +203,29 @@ export default function ProfileView({
 
         <form onSubmit={handleGantiPassword} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            
-            {/* PASSWORD LAMA (Hanya untuk Admin Bidang) */}
-            {!isSuperAdmin && (
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Password Lama</label>
-                <div className="relative">
-                  <input
-                    type={showOld ? "text" : "password"}
-                    value={oldPassword}
-                    onChange={(e) => setOldPassword(e.target.value)}
-                    placeholder="Masukkan password lama"
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none pr-10"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowOld(!showOld)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    {showOld ? <Eye size={18} /> : <EyeOff size={18} />}
-                  </button>
-                </div>
-              </div>
-            )}
+          {/* PASSWORD LAMA */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1">
+              Password Lama
+            </label>
+            <div className="relative">
+              <input
+                type={showOld ? "text" : "password"}
+                value={oldPassword}
+                onChange={(e) => setOldPassword(e.target.value)}
+                placeholder="Masukkan password lama"
+                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none pr-10"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowOld(!showOld)}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                {showOld ? <Eye size={18} /> : <EyeOff size={18} />}
+              </button>
+            </div>
+          </div>
 
             {/* PASSWORD BARU */}
             <div>
@@ -216,7 +235,7 @@ export default function ProfileView({
                   type={showNew ? "text" : "password"}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Minimal 6 karakter"
+                  placeholder="Minimal 8 karakter"
                   className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none pr-10"
                   required
                 />
@@ -257,9 +276,10 @@ export default function ProfileView({
           <div className="flex justify-end pt-2">
             <button
               type="submit"
-              className="px-5 py-2 rounded-lg bg-[#1D4ED8] text-white text-sm font-semibold hover:bg-[#2563EB] transition cursor-pointer"
+              disabled={isChangingPassword}
+              className="px-5 py-2 rounded-lg bg-[#1D4ED8] text-white text-sm font-semibold hover:bg-[#2563EB] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Ganti Password
+              {isChangingPassword ? "Memproses..." : "Ganti Password"}
             </button>
           </div>
         </form>

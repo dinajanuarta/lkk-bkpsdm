@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MasterData, RealisasiItem } from "@/types/lkk";
 import { BULAN_LIST } from "@/lib/constants";
 import { hitungPersentase } from "@/lib/utils";
@@ -17,6 +17,7 @@ interface AdminInputTabProps {
   onSimpanCatatan: (bulan: string, permasalahan: string, upaya: string) => void;
   totalRealisasiKeseluruhan: number;
   persenTotalBidang: string;
+  tahunDipilih: string;
 }
 
 export default function AdminInputTab({
@@ -29,10 +30,24 @@ export default function AdminInputTab({
   onSimpanCatatan,
   totalRealisasiKeseluruhan,
   persenTotalBidang,
+  tahunDipilih,
 }: AdminInputTabProps) {
   const hitungDesimal = (val: string | number) => {
     const angka = Number(val) || 0;
-    return (angka / 100).toFixed(2);
+    return (angka / 100).toLocaleString("id-ID", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  };
+
+    const formatVolume = (val: string | number) => {
+    const angka = Number(val);
+
+    if (!Number.isFinite(angka)) return "0";
+
+    return angka.toLocaleString("id-ID", {
+      maximumFractionDigits: 2,
+    });
   };
 
   // Otomatis menggunakan bulan saat ini (tidak ada dropdown)
@@ -42,9 +57,15 @@ export default function AdminInputTab({
   const [draftPermasalahan, setDraftPermasalahan] = useState("");
   const [draftUpaya, setDraftUpaya] = useState("");
 
+  // Kosongkan draft ketika tahun yang dipilih berubah
+  useEffect(() => {
+    setDraftPermasalahan("");
+    setDraftUpaya("");
+  }, [tahunDipilih]);
+
   // Ambil data yang sudah tersimpan untuk bulan ini (jika ada)
   const tersimpan = catatanBulanan[bulanCatatan];
-  
+
   // Gabungkan draft ketikan dengan data tersimpan
   const nilaiPermasalahan = draftPermasalahan || tersimpan?.permasalahan || "";
   const nilaiUpaya = draftUpaya || tersimpan?.upaya || "";
@@ -110,7 +131,7 @@ export default function AdminInputTab({
                     <td className="border border-gray-200 p-2 text-center font-mono text-gray-600">{target.kode || "-"}</td>
                     <td className="border border-gray-200 p-2 text-gray-700 font-medium">{target.nama}</td>
                     <td className="border border-gray-200 p-2 text-gray-700">{target.indikator}</td>
-                    <td className="border border-gray-200 p-2 text-center font-bold text-gray-800">{target.targetVolume}</td>
+                    <td className="border border-gray-200 p-2 text-center font-bold text-gray-800">{formatVolume(target.targetVolume)}</td>
                     <td className="border border-gray-200 p-2 text-center text-gray-600">{target.satuan}</td>
 
                     {/* LOOPING BULAN */}
@@ -120,8 +141,8 @@ export default function AdminInputTab({
                       if (realisasi) totalRealisasiBaris += Number(realisasi.volume);
 
                       return (
-                        <td 
-                          key={bulan} 
+                        <td
+                          key={bulan}
                           onClick={() => onBukaModal(target, bulan)}
                           className={`border border-gray-200 p-1 text-center transition cursor-pointer
                             ${isLocked ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'hover:bg-[#FBCFE8]/40'}
@@ -129,13 +150,13 @@ export default function AdminInputTab({
                           `}
                           title={isLocked ? "Periode terkunci" : "Klik untuk input realisasi"}
                         >
-                          {realisasi ? realisasi.volume : "-"}
+                          {realisasi ? formatVolume(realisasi.volume) : "-"}
                         </td>
                       );
                     })}
 
                     {/* TOTAL & PERSEN BARIS */}
-                    <td className="border border-gray-200 p-2 text-center font-bold bg-gray-50 text-gray-800">{totalRealisasiBaris}</td>
+                    <td className="border border-gray-200 p-2 text-center font-bold bg-gray-50 text-gray-800">{formatVolume(totalRealisasiBaris)}</td>
                     <td className="border border-gray-200 p-2 text-center font-bold bg-gray-50 text-[#1D4ED8]">
                       {hitungDesimal(hitungPersentase(totalRealisasiBaris, target.targetVolume))}
                     </td>
@@ -144,6 +165,7 @@ export default function AdminInputTab({
               })
             )}
           </tbody>
+
           {/* BARIS TOTAL BIDANG */}
           {daftarTarget.length > 0 && (
             <tfoot>
@@ -162,17 +184,19 @@ export default function AdminInputTab({
       <div className="mt-8 space-y-4 bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
         <div>
           <h3 className="font-bold text-lg text-[#1D4ED8]">Catatan Evaluasi Kinerja</h3>
-          <p className="text-xs text-gray-500">Catatan ini akan disimpan untuk periode bulan berjalan.</p>
+          <p className="text-xs text-gray-500">
+            Catatan evaluasi untuk periode {bulanCatatan} {tahunDipilih}.
+          </p>
         </div>
 
         <div>
           <label className="block font-bold text-sm text-gray-700 mb-1">
             PERMASALAHAN ATAU FAKTOR PENGHAMBAT KEBERHASILAN PENCAPAIAN KINERJA :
           </label>
-          <textarea 
-            rows={3} 
-            value={nilaiPermasalahan} 
-            onChange={(e) => setDraftPermasalahan(e.target.value)} 
+          <textarea
+            rows={3}
+            value={nilaiPermasalahan}
+            onChange={(e) => setDraftPermasalahan(e.target.value)}
             placeholder="1. ..."
             className="w-full border border-gray-300 rounded-lg p-3 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8]"
           ></textarea>
@@ -181,16 +205,16 @@ export default function AdminInputTab({
           <label className="block font-bold text-sm text-gray-700 mb-1">
             UPAYA TINDAK LANJUT YANG TELAH DILAKUKAN :
           </label>
-          <textarea 
-            rows={3} 
-            value={nilaiUpaya} 
-            onChange={(e) => setDraftUpaya(e.target.value)} 
+          <textarea
+            rows={3}
+            value={nilaiUpaya}
+            onChange={(e) => setDraftUpaya(e.target.value)}
             placeholder="1. ..."
             className="w-full border border-gray-300 rounded-lg p-3 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8]"
           ></textarea>
         </div>
 
-        <button 
+        <button
           type="button"
           onClick={handleSimpanCatatan}
           disabled={!isCatatanFormValid}

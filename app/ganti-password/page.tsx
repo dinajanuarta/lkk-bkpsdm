@@ -1,92 +1,117 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { AdminAccount } from "@/types/lkk";
+import { API_ENDPOINTS } from "../../lib/api";
 import { Eye, EyeOff } from "lucide-react";
 
 export default function GantiPasswordPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
 
-  // State Input Password
-  const [currentPassword, setCurrentPassword] = useState("");
+  const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
-  // State Ikon Mata
+  // State ikon mata
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
   useEffect(() => {
-    const tempEmail = localStorage.getItem("temp_user_email");
+    const token = localStorage.getItem("lkk_token");
 
-    if (!tempEmail) {
-      router.push("/");
-    } else {
-      setEmail(tempEmail);
+    if (!token) {
+      router.replace("/");
     }
   }, [router]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setMessage("");
 
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      return setMessage("Semua kolom password wajib diisi.");
+    if (!oldPassword || !newPassword || !confirmPassword) {
+      setMessage("Semua kolom password wajib diisi.");
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setMessage("Password baru minimal 8 karakter.");
+      return;
     }
 
     if (newPassword !== confirmPassword) {
-      return setMessage("Password baru dan konfirmasi tidak cocok.");
+      setMessage("Password baru dan konfirmasi tidak cocok.");
+      return;
     }
 
-    if (newPassword.length < 6) {
-      return setMessage("Password minimal 6 karakter.");
+    const token = localStorage.getItem("lkk_token");
+    const savedUser = localStorage.getItem("lkk_user");
+
+    if (!token || !savedUser) {
+      router.replace("/");
+      return;
     }
 
-    const savedAdmins = localStorage.getItem("admin_list");
+    setIsLoading(true);
 
-    if (savedAdmins) {
-      const admins: AdminAccount[] = JSON.parse(savedAdmins);
+    try {
+      const response = await fetch(API_ENDPOINTS.gantiPassword, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          password_lama: oldPassword,
+          password_baru: newPassword,
+          password_baru_confirmation: confirmPassword,
+        }),
+      });
 
-      const userAccount = admins.find(
-        (adm) => adm.email === email || adm.username === email
-      );
+      const result = await response.json();
 
-      // Cek password saat ini
-      if (!userAccount) {
-        return setMessage("Akun tidak ditemukan.");
+      if (!response.ok) {
+        const firstError = result.errors
+          ? Object.values(result.errors).flat()[0]
+          : null;
+
+        setMessage(
+          (firstError as string) ||
+            result.message ||
+            "Gagal mengganti password."
+        );
+        return;
       }
 
-      if (userAccount.password !== currentPassword) {
-        return setMessage("Password saat ini salah.");
-      }
-
-      const updatedAdmins = admins.map((adm) =>
-        adm.email === email || adm.username === email
-          ? {
-              ...adm,
-              password: newPassword,
-              wajibGantiPassword: false,
-            }
-          : adm
-      );
-
-      localStorage.setItem("admin_list", JSON.stringify(updatedAdmins));
       localStorage.removeItem("temp_user_email");
 
-      alert("Password berhasil diubah! Silakan login kembali.");
-      router.push("/");
-    } else {
-      setMessage("Data akun tidak ditemukan.");
+      setMessage("Password berhasil diubah!");
+
+      const user = JSON.parse(savedUser);
+
+      setTimeout(() => {
+        if (user.role === "super_admin") {
+          router.replace("/superadmin/dashboard");
+        } else if (user.role === "admin_bidang") {
+          router.replace("/admin/input");
+        } else {
+          localStorage.removeItem("lkk_token");
+          localStorage.removeItem("lkk_user");
+          router.replace("/");
+        }
+      }, 1000);
+    } catch {
+      setMessage("Tidak dapat terhubung ke server. Silakan coba lagi.");
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] relative overflow-hidden font-sans">
-
       {/* Dekorasi Background */}
       <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-blue-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
 
@@ -102,7 +127,6 @@ export default function GantiPasswordPage() {
 
       {/* Card Ganti Password */}
       <div className="relative z-10 bg-white p-10 rounded-2xl shadow-xl border border-gray-100 w-full max-w-md">
-
         <div className="text-center mb-8">
           <h1 className="text-2xl font-extrabold text-[#1D4ED8] tracking-tight">
             Ganti Password
@@ -127,7 +151,6 @@ export default function GantiPasswordPage() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
-
           {/* Password Saat Ini */}
           <div>
             <label className="block text-sm font-bold text-gray-700 mb-1.5">
@@ -137,8 +160,8 @@ export default function GantiPasswordPage() {
             <div className="relative">
               <input
                 type={showCurrent ? "text" : "password"}
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
+                value={oldPassword}
+                onChange={(e) => setOldPassword(e.target.value)}
                 className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] pr-12"
                 placeholder="Masukkan password saat ini"
                 required
@@ -148,7 +171,9 @@ export default function GantiPasswordPage() {
                 type="button"
                 onClick={() => setShowCurrent(!showCurrent)}
                 className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-500 hover:text-gray-700 cursor-pointer"
-                aria-label={showCurrent ? "Sembunyikan password" : "Lihat password"}
+                aria-label={
+                  showCurrent ? "Sembunyikan password" : "Lihat password"
+                }
               >
                 {showCurrent ? (
                   <Eye size={20} />
@@ -179,7 +204,9 @@ export default function GantiPasswordPage() {
                 type="button"
                 onClick={() => setShowNew(!showNew)}
                 className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-500 hover:text-gray-700 cursor-pointer"
-                aria-label={showNew ? "Sembunyikan password" : "Lihat password"}
+                aria-label={
+                  showNew ? "Sembunyikan password" : "Lihat password"
+                }
               >
                 {showNew ? (
                   <Eye size={20} />
@@ -210,7 +237,9 @@ export default function GantiPasswordPage() {
                 type="button"
                 onClick={() => setShowConfirm(!showConfirm)}
                 className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-500 hover:text-gray-700 cursor-pointer"
-                aria-label={showConfirm ? "Sembunyikan password" : "Lihat password"}
+                aria-label={
+                  showConfirm ? "Sembunyikan password" : "Lihat password"
+                }
               >
                 {showConfirm ? (
                   <Eye size={20} />
@@ -224,11 +253,11 @@ export default function GantiPasswordPage() {
           {/* Tombol Simpan */}
           <button
             type="submit"
-            className="w-full bg-[#1D4ED8] text-white font-bold py-3.5 rounded-lg shadow-md hover:bg-[#2563EB] transition-all duration-200 mt-2 cursor-pointer"
+            disabled={isLoading}
+            className="w-full bg-[#1D4ED8] text-white font-bold py-3.5 rounded-lg shadow-md hover:bg-[#2563EB] transition-all duration-200 mt-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            Simpan Password Baru
+            {isLoading ? "Menyimpan..." : "Simpan Password Baru"}
           </button>
-
         </form>
       </div>
     </div>

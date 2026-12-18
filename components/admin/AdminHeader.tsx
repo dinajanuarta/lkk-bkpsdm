@@ -1,7 +1,7 @@
 "use client";
 
 import { CurrentUser } from "@/types/lkk";
-import AdminNotifikasi from "./AdminNotifikasi";
+import { getNamaBidang } from "@/lib/auth";
 
 interface AdminHeaderProps {
   user?: CurrentUser | null;
@@ -14,31 +14,54 @@ export default function AdminHeader({
   onOpenProfile,
   onRequestLogout,
 }: AdminHeaderProps) {
-  const displayName = user?.nama || user?.username || "admin_bidang1";
-  const roleName = user?.role || "Admin Bidang";
+  const displayBidang =
+    user?.bidang_nama ||
+    (user?.bidang_id ? getNamaBidang(user.bidang_id) : "Bidang");
+
+  const namaAdmin = `Admin ${displayBidang}`;
+  const emailAdmin = user?.email || "-";
 
   return (
-    <header className="relative bg-[#0A3C55] text-white py-3 px-6 flex justify-between items-center shadow-md print:hidden">
-      <div>
-        <h1 className="text-xl font-bold tracking-wide">Sistem LKK BKPSDM Kabupaten Buleleng</h1>
-        <p className="text-xs text-blue-200/70">Sistem Laporan Kinerja dan Keuangan</p>
+        <header className="relative bg-[#1D4ED8] text-white py-3 px-6 flex justify-between items-center shadow-md print:hidden">      <div>
+        <h1 className="text-xl font-bold tracking-wide">
+          Sistem LKK BKPSDM Kabupaten Buleleng
+        </h1>
+        <p className="text-xs text-blue-200/70">
+          Sistem Laporan Kinerja dan Keuangan
+        </p>
       </div>
 
-      <div className="flex items-center gap-4">
-        <AdminNotifikasi />
-
+      <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={onOpenProfile}
           title="Buka Profil Saya"
-          className="text-sm bg-white/10 hover:bg-white/20 px-3 py-1 rounded-lg border border-white/20 transition cursor-pointer inline-flex items-center gap-2"
+          className="text-sm hover:bg-white/10 px-2 py-1 rounded-lg transition cursor-pointer inline-flex items-center gap-2 text-left"
         >
-          <svg className="w-4 h-4 text-blue-200" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
-          <span>
-            {displayName} ({roleName})
-          </span>
+          <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
+            <svg
+              className="w-6 h-6 text-[#0A3C55]"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M20 21a8 8 0 00-16 0M12 13a5 5 0 100-10 5 5 0 000 10z"
+              />
+            </svg>
+          </div>
+
+          <div className="flex flex-col">
+            <span className="text-sm font-semibold text-white">
+              {namaAdmin}
+            </span>
+            <span className="text-xs text-blue-200">
+              {emailAdmin}
+            </span>
+          </div>
         </button>
 
         <button

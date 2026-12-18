@@ -32,6 +32,7 @@ export interface Bidang {
 export interface Urusan {
   id: string;
   nama: string;
+  kode?: string;
 }
 
 export interface RealisasiItem {
@@ -40,7 +41,6 @@ export interface RealisasiItem {
   nama_indikator?: string;
   bulan: string;
   volume: string;
-  penjelasanFisik?: string;
   timestamp?: string;
 }
 
@@ -73,6 +73,7 @@ export interface CurrentUser {
   nip?: string;
   role: UserRole;
   bidang_id: string;
+  bidang_nama?: string;
   avatar?: string;
   isActive: boolean;
 }
@@ -81,6 +82,7 @@ export interface ActivityLog {
   id: string;
   waktu: string;
   user: string;
+  role: string;
   aksi: string;
   detail: string;
 }
