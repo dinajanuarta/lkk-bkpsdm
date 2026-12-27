@@ -93,7 +93,7 @@ export default function AdminInputTab({
 
       {/* TABEL MATRIKS SEPERTI EXCEL */}
       <div className="overflow-x-auto border border-gray-200 rounded-xl shadow-sm">
-        <table className="w-full text-xs text-left border-collapse">
+        <table className="w-full min-w-[1100px] text-xs text-left border-collapse">
           <thead className="bg-[#1D4ED8] text-white">
             <tr>
               <th rowSpan={2} className="border border-blue-800 p-2 text-center w-10 font-semibold">No</th>
@@ -181,7 +181,7 @@ export default function AdminInputTab({
       </div>
 
       {/* CATATAN EVALUASI KINERJA (TANPA DROPDOWN) */}
-      <div className="mt-8 space-y-4 bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+      <div className="mt-8 space-y-4 bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm">
         <div>
           <h3 className="font-bold text-lg text-[#1D4ED8]">Catatan Evaluasi Kinerja</h3>
           <p className="text-xs text-gray-500">
@@ -218,7 +218,7 @@ export default function AdminInputTab({
           type="button"
           onClick={handleSimpanCatatan}
           disabled={!isCatatanFormValid}
-          className={`px-6 py-2.5 rounded-lg shadow-md transition font-bold text-sm text-white ${
+          className={`w-full sm:w-auto px-6 py-2.5 rounded-lg shadow-md transition font-bold text-sm text-white ${
             isCatatanFormValid
               ? "bg-[#1D4ED8] hover:bg-[#2563EB] cursor-pointer"
               : "bg-gray-400 cursor-not-allowed"

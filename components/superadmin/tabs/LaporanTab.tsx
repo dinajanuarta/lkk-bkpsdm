@@ -616,7 +616,7 @@ const renderBarisSub = (row: BarisLaporanBE) => {
 };
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 print:border-0 print:shadow-none print:p-0">
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 print:border-0 print:shadow-none print:p-0">
       <style>{`
         @media print {
           @page { size: A4 landscape; margin: 8mm; }
@@ -652,7 +652,7 @@ const renderBarisSub = (row: BarisLaporanBE) => {
           <select
             value={selectedTahun}
             onChange={(e) => setSelectedTahun(e.target.value)}
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-[#1D4ED8] bg-white cursor-pointer"
+            className="w-full sm:w-auto border border-gray-300 rounded-lg px-3 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-[#1D4ED8] bg-white cursor-pointer"
           >
             {tahunTersedia.map((th) => (
               <option key={th} value={th}>
@@ -664,7 +664,7 @@ const renderBarisSub = (row: BarisLaporanBE) => {
           <select
             value={filterBidang}
             onChange={(e) => setFilterBidang(e.target.value)}
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] bg-white cursor-pointer"
+            className="flex-1 sm:flex-initial min-w-[140px] border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] bg-white cursor-pointer"
           >
             <option value="">Semua Bidang</option>
             {DAFTAR_BIDANG.map((b) => (
@@ -677,7 +677,7 @@ const renderBarisSub = (row: BarisLaporanBE) => {
           <select
             value={filterBulan}
             onChange={(e) => setFilterBulan(e.target.value)}
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] bg-white cursor-pointer"
+            className="flex-1 sm:flex-initial min-w-[120px] border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] bg-white cursor-pointer"
           >
             {BULAN_LIST.map((b, index) => (
               <option key={b} value={String(index + 1)}>
@@ -690,7 +690,7 @@ const renderBarisSub = (row: BarisLaporanBE) => {
             type="button"
             onClick={handleDownloadExcel}
             disabled={loadingDownload !== "" || loadingLaporan}
-            className="bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-semibold px-4 py-2 rounded-lg shadow transition flex items-center gap-2 text-sm cursor-pointer"
+            className="w-full sm:w-auto justify-center bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-semibold px-4 py-2 rounded-lg shadow transition flex items-center gap-2 text-sm cursor-pointer"
           >
             📥{" "}
             {loadingDownload === "excel"
@@ -702,7 +702,7 @@ const renderBarisSub = (row: BarisLaporanBE) => {
             type="button"
             onClick={handleDownloadPDF}
             disabled={loadingDownload !== "" || loadingLaporan}
-            className="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-semibold px-4 py-2 rounded-lg shadow transition flex items-center gap-2 text-sm cursor-pointer"
+            className="w-full sm:w-auto justify-center bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-semibold px-4 py-2 rounded-lg shadow transition flex items-center gap-2 text-sm cursor-pointer"
           >
             📄{" "}
             {loadingDownload === "pdf"
@@ -725,7 +725,7 @@ const renderBarisSub = (row: BarisLaporanBE) => {
       )}
 
       {/* Tabel Pratinjau */}
-      <div className="bg-gray-200 p-4 md:p-6 rounded border overflow-x-auto flex justify-center print:bg-white print:p-0 print:border-0 print:overflow-visible print:block">
+      <div className="bg-gray-200 p-2 sm:p-4 md:p-6 rounded border overflow-x-auto flex justify-start xl:justify-center print:bg-white print:p-0 print:border-0 print:overflow-visible print:block">
         <div
           id="report-preview"
           className="bg-white shadow-xl p-5 min-w-[1180px] w-full print:shadow-none print:min-w-0 print:w-full print:p-0"

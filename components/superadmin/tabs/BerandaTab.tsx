@@ -255,7 +255,7 @@ export default function BerandaTab({
   return (
     <div className="space-y-8">
       {/* KARTU SAMBUTAN SUPER ADMIN */}
-      <div className="relative isolate overflow-hidden bg-[#1D4ED8] text-white rounded-xl shadow-sm p-6 space-y-3">        {/* Motif dekoratif background */}
+      <div className="relative isolate overflow-hidden bg-[#1D4ED8] text-white rounded-xl shadow-sm p-5 sm:p-6 space-y-3">        {/* Motif dekoratif background */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-16 -top-36 h-96 w-96 rounded-full border border-white/[0.07]"
@@ -294,7 +294,7 @@ export default function BerandaTab({
         </div>
 
         <div className="relative z-10 space-y-2">
-          <h2 className="text-2xl md:text-3xl font-bold text-white">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white">
             Selamat datang, Super Admin!
           </h2>
 
@@ -306,30 +306,30 @@ export default function BerandaTab({
       </div>
 
       {/* KARTU STATISTIK */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 print:hidden">
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 print:hidden">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-200">
           <h3 className="text-gray-500 text-sm font-medium">
             Total Program
           </h3>
-          <p className="text-3xl font-bold text-[#1D4ED8] mt-2">
+          <p className="text-2xl sm:text-3xl font-bold text-[#1D4ED8] mt-2">
             {jumlahProgram === null ? "-" : jumlahProgram}
           </p>
         </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-200">
           <h3 className="text-gray-500 text-sm font-medium">
             Total Subkegiatan
           </h3>
-          <p className="text-3xl font-bold text-red-500 mt-2">
+          <p className="text-2xl sm:text-3xl font-bold text-red-500 mt-2">
             {jumlahSubkegiatan === null ? "-" : jumlahSubkegiatan}
           </p>
         </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-200 sm:col-span-2 lg:col-span-1">
           <h3 className="text-gray-500 text-sm font-medium">
             Total Anggaran
           </h3>
-          <p className="text-3xl font-bold text-emerald-600 mt-2">
+          <p className="text-2xl sm:text-3xl font-bold text-emerald-600 mt-2 break-words">
             {totalAnggaran === null
               ? "-"
               : `Rp ${formatRupiah(totalAnggaran)}`}
@@ -338,7 +338,7 @@ export default function BerandaTab({
       </div>
 
       {/* TABEL REKAPITULASI PER BIDANG */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
           <div>
             <h3 className="font-bold text-gray-800 text-lg">
@@ -350,11 +350,11 @@ export default function BerandaTab({
             </p>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2 w-full md:w-auto">
             <select
               value={bulanFilter}
               onChange={(e) => setBulanFilter(e.target.value)}
-              className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] bg-gray-50 cursor-pointer"
+              className="flex-1 sm:flex-initial min-w-[140px] border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] bg-gray-50 cursor-pointer"
             >
               <option value={SEMUA_BULAN}>Semua Bulan</option>
               {BULAN_LIST.map((bulan) => (
@@ -367,7 +367,7 @@ export default function BerandaTab({
             <select
               value={filterBidang}
               onChange={(e) => setFilterBidang(e.target.value)}
-              className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] bg-gray-50 cursor-pointer"
+              className="flex-1 sm:flex-initial min-w-[140px] border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#1D4ED8] bg-gray-50 cursor-pointer"
             >
               <option value="">Semua Bidang</option>
               {daftarBidang.map((bidang) => (
@@ -389,7 +389,7 @@ export default function BerandaTab({
           </div>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-gray-200">
-            <table className="w-full text-xs text-left border-collapse">
+            <table className="w-full min-w-[760px] text-xs text-left border-collapse">
               <thead className="bg-[#1D4ED8] text-white">
                 <tr>
                   <th className="border border-blue-800 p-2 text-center w-10 font-semibold">

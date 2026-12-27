@@ -1684,7 +1684,7 @@ const namaBaris = isTotal
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => setIsKelolaModalOpen(true)}
@@ -1731,7 +1731,7 @@ const namaBaris = isTotal
         </div>
       </div>
 
-      <div className="bg-white p-6 rounded-xl border border-slate-200/80 shadow-xs">
+      <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200/80 shadow-xs">
         <h3 className="text-base font-bold text-slate-900">
           Hierarki perencanaan
         </h3>
@@ -1854,7 +1854,7 @@ const namaBaris = isTotal
             type="button"
             onClick={simpanKeTabel}
             disabled={!isAdaPilihan || sedangMenyimpan}
-            className="px-6 py-2.5 rounded-lg text-sm font-semibold text-white shadow-sm bg-[#1D4ED8] hover:bg-[#2563EB] cursor-pointer disabled:bg-gray-400 disabled:cursor-not-allowed"
+            className="w-full sm:w-auto px-6 py-2.5 rounded-lg text-sm font-semibold text-white shadow-sm bg-[#1D4ED8] hover:bg-[#2563EB] cursor-pointer disabled:bg-gray-400 disabled:cursor-not-allowed"
           >
             {sedangMenyimpan ? "Menyimpan..." : "Simpan"}
           </button>
@@ -1862,8 +1862,8 @@ const namaBaris = isTotal
       </div>
 
                     <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
-                      <div className="px-5 py-4 bg-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div className="flex items-center gap-3">
+                      <div className="px-4 sm:px-5 py-3.5 sm:py-4 bg-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                           <h3 className="text-sm font-bold text-slate-800">
                             Evaluasi Kinerja dan Realisasi Anggaran SKPD
                           </h3>
@@ -1874,7 +1874,7 @@ const namaBaris = isTotal
                         </div>
                       </div>
 
-                      <div className="overflow-x-auto p-4">
+                      <div className="overflow-x-auto p-3 sm:p-4">
                         <table className="w-full min-w-[1250px] text-[11px] border-collapse border border-black">
                           <thead>
                             <tr className="bg-[#B7DEE8] text-black">
@@ -2035,8 +2035,8 @@ const namaBaris = isTotal
       {/* POPUP TARGET KINERJA */}
       {targetModalItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+          <div className="w-full max-w-lg max-h-[92vh] flex flex-col rounded-xl bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-4 sm:px-6 py-4">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
                   {cariTarget(targetModalTingkat, targetModalItem.id)
@@ -2062,7 +2062,7 @@ const namaBaris = isTotal
               </button>
             </div>
 
-            <div className="space-y-4 px-6 py-5">
+            <div className="space-y-4 px-4 sm:px-6 py-5 overflow-y-auto">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">
                   {targetModalTingkat === "program"
@@ -2168,7 +2168,7 @@ const namaBaris = isTotal
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-slate-200 px-6 py-4">
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 border-t border-slate-200 px-4 sm:px-6 py-4">
               <button
                 type="button"
                 onClick={() => setTargetModalItem(null)}

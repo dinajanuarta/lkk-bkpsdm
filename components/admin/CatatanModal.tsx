@@ -34,7 +34,7 @@ export default function CatatanModal({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto">
         <div className="flex justify-between items-center p-4 border-b bg-gray-50 rounded-t-xl">
           <h3 className="text-lg font-bold text-[#1e3a8a]">Catatan Evaluasi Kinerja</h3>
           <button
@@ -46,7 +46,7 @@ export default function CatatanModal({
           </button>
         </div>
 
-        <form onSubmit={onSubmit} className="p-6 space-y-4">
+        <form onSubmit={onSubmit} className="p-4 sm:p-6 space-y-4">
           <div className="bg-blue-50 p-3 rounded border border-blue-200 text-sm">
             <p className="text-gray-600">Sub Kegiatan:</p>
             <p className="font-bold text-[#1e3a8a]">{target.nama}</p>

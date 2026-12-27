@@ -59,7 +59,7 @@ export default function AdminNotifikasi() {
 
       {/* DROPDOWN NOTIFIKASI */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-80 bg-white rounded-xl shadow-2xl border border-gray-200 z-[999] overflow-hidden">
+        <div className="absolute right-0 top-full mt-2 w-[calc(100vw-2rem)] sm:w-80 max-w-sm bg-white rounded-xl shadow-2xl border border-gray-200 z-[999] overflow-hidden">
           <div className="p-4 bg-gray-50 border-b flex justify-between items-center">
             <h3 className="font-bold text-gray-800">Notifikasi</h3>
             <span className="text-xs text-blue-600 cursor-pointer hover:underline" onClick={markAllAsRead}>

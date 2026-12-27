@@ -28,8 +28,8 @@ export default function KunciPeriodeTab({
   updatingPeriod,
 }: KunciPeriodeTabProps) {
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 max-w-4xl">
-      <h3 className="text-xl font-bold text-gray-800 mb-2">
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 max-w-4xl">
+      <h3 className="text-lg sm:text-xl font-bold text-gray-800 mb-2">
         Pengaturan Kunci Periode
       </h3>
 
@@ -37,7 +37,7 @@ export default function KunciPeriodeTab({
         Kunci periode bulanan secara manual. Admin Bidang tidak dapat mengubah data realisasi di periode yang sudah dikunci.
       </p>
 
-      <div className="mb-6 flex items-center gap-4">
+      <div className="mb-6 flex flex-wrap items-center gap-3 sm:gap-4">
         <label className="font-semibold text-gray-700">
           Pilih Tahun:
         </label>
@@ -57,7 +57,7 @@ export default function KunciPeriodeTab({
           Memuat data periode...
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {BULAN_LIST.map((bulan, index) => {
             const nomorBulan = index + 1;
 

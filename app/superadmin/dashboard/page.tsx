@@ -211,6 +211,7 @@ export default function SuperAdminDashboard() {
 
   // State Navigasi
   const [activeTab, setActiveTab] = useState("beranda");
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   const [dataList, setDataList] = useState<MasterData[]>([]);
   const [urusanList, setUrusanList] = useState<Urusan[]>([]);
@@ -2481,12 +2482,15 @@ export default function SuperAdminDashboard() {
         activeTab={activeTab}
         onTabChange={setActiveTab}
         onLogout={() => setIsLogoutModalOpen(true)}
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
       />
 
-      <main className="flex-1 ml-64 p-8 print:ml-0 print:p-0">
+      <main className="flex-1 min-w-0 lg:ml-64 p-4 sm:p-6 lg:p-8 print:ml-0 print:p-0">
         <SuperAdminHeader
           activeTab={activeTab}
           tahunAnggaran={tahunAnggaran}
+          onOpenMenu={() => setIsSidebarOpen(true)}
         />
 
         <div className={activeTab === "beranda" ? "block" : "hidden"}>

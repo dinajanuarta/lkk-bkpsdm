@@ -383,7 +383,7 @@ export default function ManajemenAkunTab({
       )}
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <div className="p-5 flex items-center justify-between gap-4 border-b border-gray-200 bg-gray-50">
+        <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-gray-200 bg-gray-50">
           <div>
             <h3 className="font-bold text-lg text-gray-800">
               Daftar Akun Pengguna
@@ -395,14 +395,14 @@ export default function ManajemenAkunTab({
           <button
             type="button"
             onClick={bukaTambah}
-            className="bg-[#1D4ED8] hover:bg-[#2563EB] text-white font-bold text-sm px-5 py-2.5 rounded-lg shadow transition cursor-pointer"
+            className="w-full sm:w-auto bg-[#1D4ED8] hover:bg-[#2563EB] text-white font-bold text-sm px-5 py-2.5 rounded-lg shadow transition cursor-pointer"
           >
             + Tambah Akun
           </button>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left border-collapse">
+          <table className="w-full min-w-[720px] text-sm text-left border-collapse">
             <thead>
               <tr className="bg-[#1D4ED8] text-white">
                 <th className="p-3 font-semibold">Nama</th>
@@ -573,7 +573,7 @@ export default function ManajemenAkunTab({
       {isModalOpen && (
         <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[95vh] overflow-y-auto">
-            <div className="flex justify-between items-center px-6 py-5 border-b border-gray-200">
+            <div className="flex justify-between items-center px-4 sm:px-6 py-4 sm:py-5 border-b border-gray-200">
               <h3 className="text-xl font-semibold text-gray-800">
                 {editId ? "Edit Pengguna" : "Tambah Pengguna"}
               </h3>
@@ -589,7 +589,7 @@ export default function ManajemenAkunTab({
             </div>
 
             <form onSubmit={handleSubmit} noValidate>
-              <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
+              <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 sm:gap-y-5">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">
                     Nama Lengkap <span className="text-red-500">*</span>
@@ -786,12 +786,12 @@ export default function ManajemenAkunTab({
                 </div>
               </div>
 
-              <div className="px-6 py-5 border-t border-gray-200 flex justify-end gap-3">
+              <div className="px-4 sm:px-6 py-4 sm:py-5 border-t border-gray-200 flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   onClick={tutupModal}
                   disabled={isResettingPassword}
-                  className="px-6 py-2.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 font-medium text-sm cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 font-medium text-sm cursor-pointer disabled:opacity-50"
                 >
                   {akunTersimpan ? "Selesai" : "Batal"}
                 </button>
@@ -799,7 +799,7 @@ export default function ManajemenAkunTab({
                   <button
                     type="submit"
                     disabled={isResettingPassword}
-                    className="px-6 py-2.5 rounded-lg bg-[#1D4ED8] hover:bg-[#2563EB] text-white font-semibold text-sm shadow cursor-pointer disabled:opacity-50"
+                    className="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-[#1D4ED8] hover:bg-[#2563EB] text-white font-semibold text-sm shadow cursor-pointer disabled:opacity-50"
                   >
                     {editId ? "Simpan Perubahan" : "Simpan Pengguna"}
                   </button>
@@ -863,12 +863,12 @@ export default function ManajemenAkunTab({
               </div>
             </div>
 
-            <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
+            <div className="px-4 sm:px-6 py-4 bg-gray-50 border-t border-gray-100 flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setIsKonfirmasiResetOpen(false)}
                 disabled={isResettingPassword}
-                className="px-5 py-2.5 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 font-medium text-sm transition cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 font-medium text-sm transition cursor-pointer disabled:opacity-50"
               >
                 Batal
               </button>
@@ -876,7 +876,7 @@ export default function ManajemenAkunTab({
                 type="button"
                 onClick={buatPasswordSementara}
                 disabled={isResettingPassword}
-                className="px-5 py-2.5 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-sm shadow-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
+                className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-sm shadow-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
               >
                 {isResettingPassword ? (
                   <>

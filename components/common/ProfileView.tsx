@@ -93,8 +93,8 @@ export default function ProfileView({
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       {/* KARTU INFORMASI AKUN */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-        <div className="flex justify-between items-center mb-6 border-b pb-4">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6 border-b pb-4">
           <div>
             <h3 className="text-lg font-bold text-slate-800">Informasi Akun</h3>
             <p className="text-xs text-slate-500 mt-1">Detail profil akun yang sedang login.</p>
@@ -103,14 +103,14 @@ export default function ProfileView({
             <button
               type="button"
               onClick={() => setIsEditing(true)}
-              className="px-4 py-2 rounded-lg bg-[#1D4ED8] text-white text-sm font-semibold hover:bg-[#2563EB] transition cursor-pointer"
+              className="self-start sm:self-auto px-4 py-2 rounded-lg bg-[#1D4ED8] text-white text-sm font-semibold hover:bg-[#2563EB] transition cursor-pointer"
             >
               Edit Profil
             </button>
           )}
         </div>
 
-        <form onSubmit={handleSaveProfile} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <form onSubmit={handleSaveProfile} className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-1">Nama Lengkap</label>
             <input
@@ -169,17 +169,17 @@ export default function ProfileView({
           </div>
 
           {isEditing && (
-            <div className="md:col-span-2 flex justify-end gap-2 pt-4 border-t">
+            <div className="md:col-span-2 flex flex-col-reverse sm:flex-row justify-end gap-2 pt-4 border-t">
               <button
                 type="button"
                 onClick={() => setIsEditing(false)}
-                className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm hover:bg-slate-100 cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm hover:bg-slate-100 cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-lg bg-[#1D4ED8] text-white text-sm font-semibold hover:bg-[#2563EB] transition cursor-pointer"
+                className="w-full sm:w-auto px-5 py-2 rounded-lg bg-[#1D4ED8] text-white text-sm font-semibold hover:bg-[#2563EB] transition cursor-pointer"
               >
                 Simpan Perubahan
               </button>
@@ -189,7 +189,7 @@ export default function ProfileView({
       </div>
 
       {/* KARTU GANTI PASSWORD */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6">
         <h3 className="text-lg font-bold text-slate-800 mb-1">Ganti Password</h3>
         <p className="text-xs text-slate-500 mb-6">
           {isSuperAdmin ? "Perbarui password Super Admin." : "Perbarui password akun Anda dengan memasukkan password lama terlebih dahulu."}
@@ -277,7 +277,7 @@ export default function ProfileView({
             <button
               type="submit"
               disabled={isChangingPassword}
-              className="px-5 py-2 rounded-lg bg-[#1D4ED8] text-white text-sm font-semibold hover:bg-[#2563EB] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full sm:w-auto px-5 py-2 rounded-lg bg-[#1D4ED8] text-white text-sm font-semibold hover:bg-[#2563EB] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isChangingPassword ? "Memproses..." : "Ganti Password"}
             </button>

@@ -295,7 +295,7 @@ export default function KelolaMasterDataModal({
       aria-modal="true"
     >
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col border border-slate-200">
-        <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-slate-200">
+        <div className="flex items-start justify-between px-4 sm:px-6 pt-5 pb-4 border-b border-slate-200">
           <div className="min-w-0 pr-4">
             <h3 className="text-lg font-bold text-slate-900">
               {editingUrusan
@@ -500,7 +500,7 @@ export default function KelolaMasterDataModal({
           </form>
         ) : (
           <>
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 space-y-3">
+            <div className="px-4 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/70 space-y-3">
               <div className="flex flex-wrap gap-1.5">
                 {tabs.map((tab) => {
                   const active = filterTipe === tab.id;
@@ -551,7 +551,7 @@ export default function KelolaMasterDataModal({
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-2.5">
+            <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-2.5">
               {totalFiltered === 0 ? (
                 <div className="py-12 text-center text-sm text-slate-400 border border-dashed border-slate-200 rounded-xl">
                   {search.trim() || filterTipe !== "semua"
@@ -674,7 +674,7 @@ export default function KelolaMasterDataModal({
               )}
             </div>
 
-            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl flex items-center justify-between">
+            <div className="px-4 sm:px-6 py-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl flex items-center justify-between gap-2">
               <span className="text-xs text-slate-500">
                 Menampilkan {totalFiltered} dari {totalData} data
               </span>

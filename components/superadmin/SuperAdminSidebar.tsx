@@ -4,12 +4,16 @@ interface SuperAdminSidebarProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
   onLogout: () => void;
+  isOpen?: boolean;
+  onClose?: () => void;
 }
 
 export default function SuperAdminSidebar({
   activeTab,
   onTabChange,
   onLogout,
+  isOpen = false,
+  onClose,
 }: SuperAdminSidebarProps) {
   // Daftar menu dengan Ikon SVG Minimalis
   const menuItems = [
@@ -79,44 +83,77 @@ export default function SuperAdminSidebar({
   ];
 
   return (
-    // Warna Sidebar: Biru Tua (#1D4ED8)
-    <aside className="w-64 bg-[#1D4ED8] text-white flex flex-col shadow-xl fixed h-full z-10 print:hidden">
-      
-      <div className="p-6 border-b border-white/10">
-        <h1 className="text-xl font-bold leading-tight tracking-wide">LKK BKPSDM</h1>
-        <p className="text-xs text-blue-200/70 mt-1">Kabupaten Buleleng</p>
-      </div>
-      
-      <nav className="flex-1 p-4 space-y-1 mt-4 overflow-y-auto">
-        {menuItems.map((item) => (
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-slate-900/50 z-30 lg:hidden print:hidden"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Warna Sidebar: Biru Tua (#1D4ED8) */}
+      <aside
+        className={`w-64 bg-[#1D4ED8] text-white flex flex-col shadow-xl fixed inset-y-0 left-0 h-full z-40 transform transition-transform duration-200 ease-in-out print:hidden ${
+          isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        }`}
+      >
+        <div className="p-6 border-b border-white/10 flex items-center justify-between gap-2">
+          <div>
+            <h1 className="text-xl font-bold leading-tight tracking-wide">LKK BKPSDM</h1>
+            <p className="text-xs text-blue-200/70 mt-1">Kabupaten Buleleng</p>
+          </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup menu"
+              className="lg:hidden p-1.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white transition cursor-pointer"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          )}
+        </div>
+        
+        <nav className="flex-1 p-4 space-y-1 mt-4 overflow-y-auto">
+          {menuItems.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => {
+                onTabChange(item.id);
+                onClose?.();
+              }}
+              className={`w-full text-left px-4 py-3 rounded-lg transition font-medium flex items-center gap-3 cursor-pointer ${
+                activeTab === item.id
+                  ? "bg-[#60A5FA] text-[#1D4ED8] shadow-lg shadow-blue-500/30" // Menu Aktif: Biru Muda
+                  : "text-blue-100/70 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <span className={activeTab === item.id ? "text-[#1D4ED8]" : "opacity-80"}>
+                {item.icon}
+              </span>
+              {item.label}
+            </button>
+          ))}
+        </nav>
+        
+        <div className="p-4 border-t border-white/10">
           <button
-            key={item.id}
-            onClick={() => onTabChange(item.id)}
-            className={`w-full text-left px-4 py-3 rounded-lg transition font-medium flex items-center gap-3 cursor-pointer ${
-              activeTab === item.id
-                ? "bg-[#60A5FA] text-[#1D4ED8] shadow-lg shadow-blue-500/30" // Menu Aktif: Biru Muda
-                : "text-blue-100/70 hover:bg-white/10 hover:text-white"
-            }`}
+            onClick={() => {
+              onClose?.();
+              onLogout();
+            }}
+            className="w-full bg-red-500/90 hover:bg-red-600 text-white font-medium py-2 rounded-lg transition cursor-pointer flex items-center justify-center gap-2"
           >
-            <span className={activeTab === item.id ? "text-[#1D4ED8]" : "opacity-80"}>
-              {item.icon}
-            </span>
-            {item.label}
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            Keluar
           </button>
-        ))}
-      </nav>
-      
-      <div className="p-4 border-t border-white/10">
-        <button
-          onClick={onLogout}
-          className="w-full bg-red-500/90 hover:bg-red-600 text-white font-medium py-2 rounded-lg transition cursor-pointer flex items-center justify-center gap-2"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-          </svg>
-          Keluar
-        </button>
-      </div>
-    </aside>
+        </div>
+      </aside>
+    </>
   );
 }

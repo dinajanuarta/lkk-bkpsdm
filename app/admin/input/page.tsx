@@ -1038,10 +1038,10 @@ export default function AdminBidangInput() {
         onTabChange={setActiveTab}
       />
 
-      <main className="max-w-[1400px] mx-auto p-6 mt-4">
+      <main className="max-w-[1400px] mx-auto p-4 sm:p-6 mt-2 sm:mt-4">
         {/* Periode Laporan Input Realisasi */}
         {activeTab === "input" && (
-          <div className="mb-6 flex justify-between items-center bg-gray-50 p-4 border border-gray-200 rounded-lg">
+          <div className="mb-6 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 bg-gray-50 p-4 border border-gray-200 rounded-lg">
             <div>
               <h2 className="text-lg font-bold text-gray-800">
                 Periode Laporan
@@ -1051,7 +1051,7 @@ export default function AdminBidangInput() {
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center justify-between sm:justify-end gap-3">
               <label className="text-sm font-bold text-gray-700">
                 Tahun:
               </label>
@@ -1110,9 +1110,9 @@ export default function AdminBidangInput() {
 
         {activeTab === "profil" && currentUser && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between max-w-4xl mx-auto">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 max-w-4xl mx-auto">
               <div>
-                <h2 className="text-2xl font-bold text-[#1D4ED8]">
+                <h2 className="text-xl sm:text-2xl font-bold text-[#1D4ED8]">
                   Profil Saya
                 </h2>
                 <p className="text-xs text-gray-500 mt-0.5">
@@ -1123,7 +1123,7 @@ export default function AdminBidangInput() {
               <button
                 type="button"
                 onClick={() => setActiveTab("beranda")}
-                className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm font-medium transition cursor-pointer"
+                className="self-start sm:self-auto px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm font-medium transition cursor-pointer"
               >
                 ← Kembali ke Beranda
               </button>

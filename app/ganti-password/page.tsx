@@ -111,11 +111,11 @@ export default function GantiPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] relative overflow-hidden font-sans">
+    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] relative overflow-hidden font-sans px-4 py-6">
       {/* Dekorasi Background */}
-      <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-blue-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
+      <div className="absolute top-[-10%] left-[-10%] w-72 h-72 sm:w-[500px] sm:h-[500px] bg-blue-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
 
-      <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] bg-pink-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
+      <div className="absolute bottom-[-20%] right-[-10%] w-72 h-72 sm:w-[500px] sm:h-[500px] bg-pink-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
 
       {/* CSS Tambahan untuk Menyembunyikan Ikon Mata Bawaan Browser */}
       <style jsx global>{`
@@ -126,9 +126,9 @@ export default function GantiPasswordPage() {
       `}</style>
 
       {/* Card Ganti Password */}
-      <div className="relative z-10 bg-white p-10 rounded-2xl shadow-xl border border-gray-100 w-full max-w-md">
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-extrabold text-[#1D4ED8] tracking-tight">
+      <div className="relative z-10 bg-white p-6 sm:p-10 rounded-2xl shadow-xl border border-gray-100 w-full max-w-md">
+        <div className="text-center mb-6 sm:mb-8">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[#1D4ED8] tracking-tight">
             Ganti Password
           </h1>
 

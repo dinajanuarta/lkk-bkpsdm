@@ -22,8 +22,9 @@ export default function AdminHeader({
   const emailAdmin = user?.email || "-";
 
   return (
-        <header className="relative bg-[#1D4ED8] text-white py-3 px-6 flex justify-between items-center shadow-md print:hidden">      <div>
-        <h1 className="text-xl font-bold tracking-wide">
+    <header className="relative bg-[#1D4ED8] text-white py-3 px-4 sm:px-6 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 shadow-md print:hidden">
+      <div className="min-w-0">
+        <h1 className="text-base sm:text-xl font-bold tracking-wide leading-snug">
           Sistem LKK BKPSDM Kabupaten Buleleng
         </h1>
         <p className="text-xs text-blue-200/70">
@@ -31,16 +32,16 @@ export default function AdminHeader({
         </p>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
         <button
           type="button"
           onClick={onOpenProfile}
           title="Buka Profil Saya"
-          className="text-sm hover:bg-white/10 px-2 py-1 rounded-lg transition cursor-pointer inline-flex items-center gap-2 text-left"
+          className="text-sm hover:bg-white/10 px-2 py-1 rounded-lg transition cursor-pointer inline-flex items-center gap-2 text-left min-w-0 flex-1 sm:flex-initial"
         >
-          <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
             <svg
-              className="w-6 h-6 text-[#0A3C55]"
+              className="w-5 h-5 sm:w-6 sm:h-6 text-[#0A3C55]"
               fill="none"
               stroke="currentColor"
               strokeWidth={1.8}
@@ -54,11 +55,11 @@ export default function AdminHeader({
             </svg>
           </div>
 
-          <div className="flex flex-col">
-            <span className="text-sm font-semibold text-white">
+          <div className="flex flex-col min-w-0">
+            <span className="text-sm font-semibold text-white truncate">
               {namaAdmin}
             </span>
-            <span className="text-xs text-blue-200">
+            <span className="text-xs text-blue-200 truncate">
               {emailAdmin}
             </span>
           </div>
@@ -67,7 +68,7 @@ export default function AdminHeader({
         <button
           type="button"
           onClick={onRequestLogout}
-          className="text-sm bg-red-500 hover:bg-red-600 text-white px-4 py-1 rounded-lg transition font-medium cursor-pointer"
+          className="text-sm bg-red-500 hover:bg-red-600 text-white px-4 py-1.5 sm:py-1 rounded-lg transition font-medium cursor-pointer shrink-0"
         >
           Keluar
         </button>

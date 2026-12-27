@@ -122,7 +122,7 @@ export default function AdminBerandaTab({
   return (
     <div className="space-y-6">
       {/* KARTU SAMBUTAN */}
-      <div className="relative isolate overflow-hidden bg-[#1D4ED8] text-white rounded-xl shadow-sm p-6 space-y-3">
+      <div className="relative isolate overflow-hidden bg-[#1D4ED8] text-white rounded-xl shadow-sm p-5 sm:p-6 space-y-3">
         {/* Motif dekoratif */}
         <div className="absolute -right-10 -top-16 h-56 w-56 rounded-full border border-white/10 bg-white/[0.04]" />
         <div className="absolute -right-4 -top-10 h-44 w-44 rounded-full border border-white/15 bg-white/[0.05]" />
@@ -135,7 +135,7 @@ export default function AdminBerandaTab({
         </div>
 
         <div className="relative z-10 space-y-2">
-          <h2 className="text-2xl md:text-3xl font-bold text-white">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white">
             Selamat datang, Admin {infoSambutan.namaBidang}!
           </h2>
 
@@ -147,43 +147,43 @@ export default function AdminBerandaTab({
       </div>
 
       {/* KARTU STATISTIK */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-blue-50 border border-blue-200 p-6 rounded-xl shadow-sm">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div className="bg-blue-50 border border-blue-200 p-4 sm:p-6 rounded-xl shadow-sm">
           <h3 className="text-blue-800 text-sm font-semibold">Total Target Volume</h3>
-          <p className="text-3xl font-bold text-blue-900 mt-2">
+          <p className="text-2xl sm:text-3xl font-bold text-blue-900 mt-2">
             {formatAngka(totalTargetKeseluruhan)}
           </p>
         </div>
 
-        <div className="bg-green-50 border border-green-200 p-6 rounded-xl shadow-sm">
+        <div className="bg-green-50 border border-green-200 p-4 sm:p-6 rounded-xl shadow-sm">
           <h3 className="text-green-800 text-sm font-semibold">Total Realisasi Volume</h3>
-          <p className="text-3xl font-bold text-green-900 mt-2">
+          <p className="text-2xl sm:text-3xl font-bold text-green-900 mt-2">
             {formatAngka(totalRealisasiKeseluruhan)}
           </p>
         </div>
 
-        <div className="bg-yellow-50 border border-yellow-200 p-6 rounded-xl shadow-sm">
+        <div className="bg-yellow-50 border border-yellow-200 p-4 sm:p-6 rounded-xl shadow-sm">
           <h3 className="text-yellow-800 text-sm font-semibold">Persentase Capaian</h3>
-          <p className="text-3xl font-bold text-yellow-900 mt-2">
+          <p className="text-2xl sm:text-3xl font-bold text-yellow-900 mt-2">
             {formatPersentase(persenTotalBidang)}
           </p>
         </div>
 
         {tampilkanKartuTambahan && (
           <>
-            <div className="bg-purple-50 border border-purple-200 p-6 rounded-xl shadow-sm">
+            <div className="bg-purple-50 border border-purple-200 p-4 sm:p-6 rounded-xl shadow-sm">
               <h3 className="text-purple-800 text-sm font-semibold">Total Program</h3>
-              <p className="text-3xl font-bold text-purple-900 mt-2">{totalProgram}</p>
+              <p className="text-2xl sm:text-3xl font-bold text-purple-900 mt-2">{totalProgram}</p>
             </div>
 
-            <div className="bg-indigo-50 border border-indigo-200 p-6 rounded-xl shadow-sm">
+            <div className="bg-indigo-50 border border-indigo-200 p-4 sm:p-6 rounded-xl shadow-sm">
               <h3 className="text-indigo-800 text-sm font-semibold">Total Subkegiatan</h3>
-              <p className="text-3xl font-bold text-indigo-900 mt-2">{totalSubkegiatan}</p>
+              <p className="text-2xl sm:text-3xl font-bold text-indigo-900 mt-2">{totalSubkegiatan}</p>
             </div>
 
-            <div className="bg-orange-50 border border-orange-200 p-6 rounded-xl shadow-sm">
+            <div className="bg-orange-50 border border-orange-200 p-4 sm:p-6 rounded-xl shadow-sm">
               <h3 className="text-orange-800 text-sm font-semibold">Total Anggaran</h3>
-              <p className="text-2xl font-bold text-orange-900 mt-2">{formatRupiah(totalAnggaran)}</p>
+              <p className="text-xl sm:text-2xl font-bold text-orange-900 mt-2 break-words">{formatRupiah(totalAnggaran)}</p>
             </div>
           </>
         )}
@@ -217,7 +217,7 @@ export default function AdminBerandaTab({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left border-collapse">
+          <table className="w-full min-w-[760px] text-xs text-left border-collapse">
             <thead className="bg-[#1D4ED8] text-white">
               <tr>
                 <th className="border border-blue-800 p-2 text-center w-10 font-semibold">No</th>
@@ -278,7 +278,7 @@ export default function AdminBerandaTab({
       </div>
 
       {/* CATATAN EVALUASI KINERJA */}
-      <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-6 space-y-4">
+      <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-4 sm:p-6 space-y-4">
         <div>
           <h3 className="font-bold text-lg text-[#1D4ED8]">Catatan Evaluasi Kinerja</h3>
           <p className="text-xs text-gray-500">Periode: {labelPeriode}</p>

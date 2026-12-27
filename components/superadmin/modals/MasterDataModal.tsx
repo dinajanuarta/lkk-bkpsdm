@@ -639,7 +639,7 @@ console.log("HASIL VALIDASI:", err);
   return (
     <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col">
-        <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-slate-200">
+        <div className="flex items-start justify-between px-4 sm:px-6 pt-5 pb-4 border-b border-slate-200">
           <div>
             <h3 className="text-lg font-bold text-slate-900">
               {judul}
@@ -664,7 +664,7 @@ console.log("HASIL VALIDASI:", err);
             noValidate
             className="flex flex-col min-h-0"
           >
-            <div className="px-6 py-5 space-y-4 overflow-y-auto">
+            <div className="px-4 sm:px-6 py-5 space-y-4 overflow-y-auto">
               {editItem!.tipe !== "subkegiatan" &&
                 editItem!.tipe !== "program" &&
                 editItem!.tipe !== "kegiatan" && (
@@ -824,7 +824,7 @@ console.log("HASIL VALIDASI:", err);
               )}
             </div>
 
-            <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-end gap-2 bg-slate-50 rounded-b-2xl">
+            <div className="px-4 sm:px-6 py-4 border-t border-slate-200 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 bg-slate-50 rounded-b-2xl">
               <button
                 type="button"
                 onClick={onClose}
@@ -846,7 +846,7 @@ console.log("HASIL VALIDASI:", err);
             noValidate
             className="flex flex-col min-h-0"
           >
-            <div className="px-6 py-5 space-y-4 overflow-y-auto">
+            <div className="px-4 sm:px-6 py-5 space-y-4 overflow-y-auto">
               {subInduk && (
                 <div className="rounded-lg bg-blue-50 border border-blue-100 px-4 py-3 text-xs text-slate-700">
                   <span className="font-semibold text-[#1D4ED8]">
@@ -899,7 +899,7 @@ console.log("HASIL VALIDASI:", err);
               )}
             </div>
 
-            <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-between gap-3 bg-slate-50 rounded-b-2xl">
+            <div className="px-4 sm:px-6 py-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 rounded-b-2xl">
               <span className="text-xs text-slate-400">
                 * Wajib diisi
               </span>
@@ -926,7 +926,7 @@ console.log("HASIL VALIDASI:", err);
             noValidate
             className="flex flex-col min-h-0"
           >
-            <div className="px-6 py-5 space-y-5 overflow-y-auto">
+            <div className="px-4 sm:px-6 py-5 space-y-5 overflow-y-auto">
               <Pesan teks={errors.bidang} />
 
               <div>
@@ -1035,7 +1035,7 @@ console.log("HASIL VALIDASI:", err);
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 bg-white p-3 border border-slate-200 rounded-lg">
                     <div className="md:col-span-2">
                       <Label wajib>Kode & Nama Program</Label>
-                      <div className="flex gap-2">
+                      <div className="flex flex-col sm:flex-row gap-2">
                         <input
                           type="text"
                           placeholder="Kode"
@@ -1044,7 +1044,7 @@ console.log("HASIL VALIDASI:", err);
                             setPKode(e.target.value);
                             hapusError("pKode");
                           }}
-                          className={`${inputClass} w-1/3`}
+                          className={`${inputClass} w-full sm:w-1/3`}
                         />
                         <input
                           type="text"
@@ -1116,7 +1116,7 @@ console.log("HASIL VALIDASI:", err);
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 bg-white p-3 border border-slate-200 rounded-lg">
                       <div className="md:col-span-2">
                         <Label wajib>Kode & Nama Kegiatan</Label>
-                        <div className="flex gap-2">
+                        <div className="flex flex-col sm:flex-row gap-2">
                           <input
                             type="text"
                             placeholder="Kode"
@@ -1125,7 +1125,7 @@ console.log("HASIL VALIDASI:", err);
                               setKKode(e.target.value);
                               hapusError("kKode");
                             }}
-                            className={`${inputClass} w-1/3`}
+                            className={`${inputClass} w-full sm:w-1/3`}
                           />
                           <input
                             type="text"
@@ -1172,7 +1172,7 @@ console.log("HASIL VALIDASI:", err);
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-white p-3 border border-slate-200 rounded-lg">
                     <div className="md:col-span-2">
                       <Label wajib>Kode & Nama Sub Kegiatan</Label>
-                      <div className="flex gap-2">
+                      <div className="flex flex-col sm:flex-row gap-2">
                         <input
                           type="text"
                           placeholder="Kode"
@@ -1181,7 +1181,7 @@ console.log("HASIL VALIDASI:", err);
                             setSKode(e.target.value);
                             hapusError("sKode");
                           }}
-                          className={`${inputClass} w-1/3`}
+                          className={`${inputClass} w-full sm:w-1/3`}
                         />
                         <input
                           type="text"
@@ -1221,7 +1221,7 @@ console.log("HASIL VALIDASI:", err);
               )}
             </div>
 
-            <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-between gap-3 bg-slate-50 rounded-b-2xl">
+            <div className="px-4 sm:px-6 py-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 rounded-b-2xl">
               <span className="text-xs text-slate-400">
                 * Wajib diisi
               </span>

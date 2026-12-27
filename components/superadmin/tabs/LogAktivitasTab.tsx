@@ -122,7 +122,7 @@ export default function LogAktivitasTab({
   const jumlahId = new Map<string, number>();
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
       <div className="mb-6">
         <h3 className="text-lg font-bold text-gray-800">
           Log Aktivitas Sistem
@@ -145,8 +145,8 @@ export default function LogAktivitasTab({
         </div>
       </div>
 
-      <div className="w-full">
-        <table className="w-full table-fixed text-sm text-left border-collapse">
+      <div className="w-full overflow-x-auto rounded-lg border border-gray-200">
+        <table className="w-full min-w-[720px] table-fixed text-sm text-left border-collapse">
           <colgroup>
             <col className="w-[18%]" />
             <col className="w-[19%]" />
